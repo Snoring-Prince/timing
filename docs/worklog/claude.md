@@ -4,12 +4,19 @@
 
 ---
 
-## 2026-11-23 · Claude · (이 PR)
+## 2026-11-29 · Claude · (이 PR)
+다니엘 화면 설명 글(.about)의 숫자를 봇이 매주 고쳐 씀 — 사용자 요청
+- 파일: scripts/check_about.py(`--write`·`flatten`) · scripts/tests/test_about.py(새 15건) · .github/workflows/update-backtest.yml · .github/workflows/check.yml · scripts/notify.py(시험 문구) · timing/index.html(3,904→3,908 · 8,512→8,516) · CLAUDE.md(6-2·구조·머리 날짜) · 이 일지
+- 규칙: 숫자 글자만 바꾼다 · 하나라도 막히면(논지 깨짐·'오류' 문턱 초과·문장 못 찾음·숫자 사이 태그) 하나도 안 고치고 `설명 글을 사람이 고쳐야 합니다` · 자료 먼저 저장 · 알림 제목은 멈춘 단계를 따른다.
+- 확인: Python 184·Node 174 통과, 지킬 장치 9가지를 하나씩 되돌리면 각각 실패. 실제 글에서 두 번째 실행은 바이트 그대로.
+- 넘김: 머지 뒤 첫 토요일(12-05 밤 UTC) 백테스트가 `설명 글 숫자 갱신` 커밋을 만들거나 '고칠 숫자 없음' 으로 초록인지 확인.
+
+## 2026-11-23 · Claude · PR #154
 PR #153 검수(Codex 7건, docs/worklog/2026-11-23-pr-153-review.md) 후속 — 사용자가 7건 모두 진행으로 정함
 - 파일: titans/shared/overview.js·investor.js · scripts/titans/registry.py · titans/*/index.html(재생성·표식) · titans/13f · data/titans/summary.json(재생성) · samuel/model.js·index.html · shared/stats.js · .github/workflows/update-long.yml · timing/index.html · sitemap.xml · 검사 6건 · CLAUDE.md(5·6-2·9-3-1·9-3-2·구조·머리 날짜)
 - 규칙: 요약에 비중 최대 변화 문장 안 씀 · 워런트·신주인수권은 주식 아님(정규식 한 벌, 세 곳 대조) · 사무엘 시작월은 그달 첫 거래일에 BIL 이 있는 달만 · 예시 문단 실패는 가격 저장·올림픽을 막지 않고 따로 알림 · 통계는 로딩 전 클릭을 보관.
 - 확인: Python 169·Node 174 통과, 고친 자리마다 되돌리면 실패. 크로미움 투자자 8곳×한영×4폭 문제 0, 오크트리 ALVO 97,982주, 올림픽 Umami 9초 지연에서 옛 0건/새 3건.
-- 넘김: 머지 뒤 첫 주가 갱신에서 오크트리 워런트 둘(L01800116·G7553X114)이 수집·`unpriced` 에서 빠지는지, 토요일 장기 이력에서 사무엘 예시가 2007-06 시작으로 다시 써지는지 확인.
+- 넘김: 끝 — 11-24 주가 갱신에서 워런트 둘이 `unpriced` 에서 빠지고 새 오류 0, 11-29 장기 이력에서 사무엘 예시가 2007-06·198개 시작월로 다시 써짐(main·실행 기록 확인).
 
 ## 2026-11-15 · Claude · PR #152
 ROKU·TATT 주가 갱신 알림 — 거래가 멈춘 종목은 알려진 상태로, 이미 받아 온 짝은 토요일 재대조를 10% 로
@@ -704,22 +711,3 @@ Codex 검수에 넘기기 전 — 낡은 지도 셋을 고침 (사용자 요청)
   `사라`로 읽힐 수 있다. 알렸고 사용자가 그대로 가기로 했다. 바꾸려면
   `portrait.webp` 한 장만 갈면 된다. SEO 분석 · 영어 `--up` 대비 4.49(비중
   막대 위) 미착수. 정정 병합은 2026-09-20 실행에서 7분기·43분기로 확인 끝.
-
----
-
-## 2026-09-22 · Claude
-머리글 아래에 투자자 소개 — 왼쪽 그림 · 오른쪽 글과 명언 둘 (사용자 요청)
-- 파일: titans/berkshire/index.html · titans/shared/investor.css · investor.js ·
-  scripts/tests/titans.test.cjs · docs/design-system.md · CLAUDE.md · 이 일지
-- 규칙: **소개 글은 투자자의 HTML 에 글자로 박는다.** 사전(`D`)에 넣으면 JS 가
-  그리게 되고 크롤러가 받는 페이지에서 사라진다(본 사이트 `.about` 과 같은 자리).
-  두 언어를 다 넣고 CSS 가 한쪽만 보인다. 공통 JS 는 이 덩어리를 **들어냈다가**
-  머리글 아래 도로 넣을 뿐 내용을 모른다. 인용은 `<cite>` 출처 없이 싣지 않는다.
-- 굳힘: 감춰진 형제 때문에 `*+*` 여백은 첫 줄에도 붙는다 → `gap` 을 쓴다.
-  작은 고정폭에 한글을 넣으면 자간이 벌어진다 → 출처 줄은 `--cond`.
-  그림이 없으면 `.nofigure` 가 그림 칸을 통째로 뺀다(깨진 그림 0).
-- 넘김: **그림 파일이 아직 없다** — `titans/berkshire/portrait.png` 에 1:1
-  (1024×1024)로 넣으면 그 자리에 나온다. 사용자가 다른 AI 로 만들어 온다.
-  정정 병합(PR #64)은 2026-09-20 일요일 실행에서 **7분기 반영 · 43분기
-  `pre-xml` 표시**로 예행값과 일치했다(확인 끝). SEO 분석 · 영어 `--up`
-  대비 4.49(비중 막대 위)가 미착수.
