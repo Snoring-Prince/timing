@@ -1,5 +1,6 @@
 # 설명 글(.about)의 숫자를 고칠 때 한쪽 언어만 고치는 실수를 PR 에서 잡습니다.
-# 주 1회 백테스트 워크플로도 같은 검사를 돌리지만, 그때는 이미 머지된 뒤입니다.
+# 숫자 자체는 주 1회 백테스트 워크플로가 고쳐 씁니다(check_about.py --write). 여기서는
+# 손으로 고친 글이 두 언어에서 어긋났거나, 봇이 숫자를 찾는 문장이 바뀐 것을 머지 전에 봅니다.
 name: Check
 
 on:
@@ -26,6 +27,7 @@ on:
       - "scripts/tests/samuel.test.cjs"
       - "data/backtest.json"
       - "scripts/check_about.py"
+      - "scripts/tests/test_about.py"
       - "scripts/notify.py"
       - "scripts/backtest.py"
       - "scripts/fetch_data.py"
@@ -76,6 +78,9 @@ jobs:
 
       - name: 대시보드 날짜·결측·실시간 갱신 검사
         run: node --test scripts/tests/dashboard.test.cjs scripts/tests/live.test.cjs scripts/tests/home.test.cjs scripts/tests/samuel.test.cjs scripts/tests/olympics.test.cjs scripts/tests/stats.test.cjs
+
+      - name: 설명 글 고쳐 쓰기 검사
+        run: python -m unittest discover -s scripts/tests -p 'test_about.py'
 
       - name: 설명 글 숫자 대조
         run: python scripts/check_about.py
