@@ -25,4 +25,7 @@ input,select{width:100%;min-width:0;padding:8px 10px;border:1px solid #cdd4de;bo
 .historical-example h2{margin:0 0 6px;font-size:17px;line-height:1.5}
 .historical-example p{margin:4px 0}
 .historical-example .assumptions{color:var(--muted);font-size:var(--small)}
+.historical-example .example-label{margin:0 0 4px;font-size:var(--small);font-weight:650;color:var(--accent)}
+.choice-summary{margin:-6px 0 22px;padding:13px 16px;border-radius:12px;background:var(--tint);font-size:var(--text);line-height:1.7;color:var(--ink)}
+.choice-summary strong{display:block;margin-bottom:2px;font-size:var(--small);font-weight:650;color:var(--accent);font-variant-numeric:tabular-nums}
 .next-question a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}

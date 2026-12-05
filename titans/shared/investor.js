@@ -18,6 +18,8 @@ en:{
   docTitle:(n,y)=>`${n} holdings, weights and changes — Titans' picks`,
   metaDesc:n=>`${n} holdings in its latest SEC 13F filing — position sizes, share changes and estimated returns based on quarter-end snapshots.`,
   brand:"Titans' picks",
+  jumpBook:"Jump to holdings \u2193",
+  costHow:"How it is estimated \u2192",
   tagline:n=>`${n} holdings · latest filing`,
   mobileChange:"Share change", mobileValue:"Holding value", mobileWeight:"Portfolio weight",
   tradeBasis:"Trade amounts are estimated from share changes and quarter-end prices. Full exits use the previous quarter-end value.",
@@ -90,6 +92,8 @@ ko:{
   docTitle:(n,y)=>`${n} 보유 종목·비중·변화 — 거장들의 선택`,
   metaDesc:n=>`${n}의 최근 SEC 13F 공시 기준 보유 종목 — 분기말 기록으로 비중, 주식 수 증감과 추정 수익률을 살펴봅니다.`,
   brand:"거장들의 선택",
+  jumpBook:"보유 종목 보기 \u2193",
+  costHow:"계산 방법 \u2192",
   tagline:n=>`${n} · 최근 공시 기준 보유 종목`,
   mobileChange:"공시 간 증감", mobileValue:"보유 금액", mobileWeight:"포트폴리오 비중",
   tradeBasis:"매매 금액은 주식 수 증감과 분기말 가격으로 추정합니다. 전량 매도는 직전 분기말 보유 금액을 사용합니다.",
@@ -165,21 +169,39 @@ const tx=(k,...a)=>{ const v=(k in L10N)?L10N[k]:D.en[k]; return typeof v==="fun
 function mountInvestorShell(){
   document.body.innerHTML=`<div class="wrap">
 
-  <header class="masthead">
+  <!-- 다른 화면과 같은 머리글 — 로고·서비스 메뉴·언어(shared/service-nav.css).
+       메뉴의 순서·주소·이름은 모든 화면이 같아야 합니다(scripts/tests/nav.test.cjs).
+       이 화면은 '거장들의 선택' 서비스에 속하므로 그 링크를 aria-current 로 표시합니다. -->
+  <header class="site-bar">
+    <a class="site-brand" href="/" data-route="/"><span class="site-mark" aria-hidden="true">↗</span>itpaidoff.</a>
+    <nav class="service-nav" aria-label="Main">
+      <a href="/" data-route="/"><span data-lang="ko">홈</span><span data-lang="en">Home</span></a>
+      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘의 타이밍</span><span data-lang="en">Daniel’s timing</span></a>
+      <a href="/titans/" data-route="/titans/" aria-current="true"><span data-lang="ko">거장들의 선택</span><span data-lang="en">Titans’ picks</span></a>
+      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘의 결정</span><span data-lang="en">Samuel’s decision</span></a>
+      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko">투자 올림픽</span><span data-lang="en">Investment Olympics</span></a>
+    </nav>
+    <div class="language-control" id="langtabs"></div>
+  </header>
+
+  <div class="masthead">
     <div>
       <!-- 브랜드는 눈썹줄로. 번역하지 않는 이름이 아니라 두 언어가 다르므로
-           applyLang() 이 채운다(본 사이트의 eyebrow 와 다른 점). -->
-      <p class="eyebrow" id="brand">Titans' picks</p>
+           applyLang() 이 채운다(본 사이트의 eyebrow 와 다른 점).
+           누르면 투자자 목록으로 돌아갑니다(2026-12-05, 사용성 검수). -->
+      <p class="eyebrow"><a href="/titans/" data-route="/titans/" id="brand">Titans' picks</a></p>
       <!-- render() 가 taglineHTML() 로 갈아끼운다. 투자자 이름만 진한 잉크로
            떼어 놓고 앞에 이름표를 단다 — 어느 투자자의 화면인지가 제목에서
            바로 읽혀야 한다. -->
       <h1 id="tagline">This investor holdings · latest filing</h1>
+      <!-- 소개·요약·이번 분기를 건너뛰어 보유 목록으로 곧장 갑니다. 목록을
+           그린 뒤에만 보입니다 — 자료를 못 받으면 갈 곳이 없습니다. -->
+      <p class="jumpline" id="jumpline" hidden><a class="jump" href="#book" id="jumpbook">Jump to holdings</a></p>
     </div>
     <div class="mast-right">
-      <div class="language-control" id="langtabs"></div>
       <div class="stamp" id="stamp"></div>
     </div>
-  </header>
+  </div>
   <section class="panel fade" id="quarter" hidden>
     <h2 id="qhead">This quarter</h2>
     <!-- 자료에 구멍이 났을 때만 나옵니다. 평소에는 hidden 이라 자리도 안 씁니다. -->
@@ -214,7 +236,7 @@ function mountInvestorShell(){
   <footer class="foot">
     <h2 id="foothead">Source and limits</h2>
     <div id="footbody"></div>
-    <a class="back" href="/titans/" id="backlist">← Titans' picks</a>
+    <a class="back" href="/titans/" data-route="/titans/" id="backlist">← Titans' picks</a>
   </footer>
 
 </div>`;
@@ -237,7 +259,7 @@ if(document.body){
    화면은 자기 집 파일만 읽습니다. Actions 가 새 공시를 감지하면 SEC 에서 받아
    window.TITAN.data가 가리키는 파일에 저장합니다(scripts/fetch_13f.py).
 ══════════════════════════════════════════════════════════════════════ */
-let RAW=null, LOADED=false;
+let RAW=null, LOADED=false, JUMPED=false;
 
 /* 같은 발행사의 여러 종류 주식을 한 줄로 묶는다.
    CUSIP 아홉 자리 중 **앞 여섯 자리가 발행사**다. 알파벳 A(02079K305)와
@@ -1270,6 +1292,12 @@ function paintFoot(){
 function render(){
   const el=id=>document.getElementById(id);
   el("brand").textContent=tx("brand");
+  /* 로고·메뉴·눈썹줄·아래 돌아가기 링크가 지금 언어를 들고 갑니다 —
+     저장 설정이 막혀 있어도 이동한 화면이 같은 언어로 열립니다. */
+  document.querySelectorAll("[data-route]").forEach(a=>a.setAttribute("href",a.dataset.route+"?lang="+LANG));
+  const nav=document.querySelector("nav.service-nav");
+  if(nav) nav.setAttribute("aria-label",LANG==="ko"?"메인 메뉴":"Main");
+  el("jumpbook").textContent=tx("jumpBook");
   el("tagline").innerHTML=taglineHTML();
   el("tradebasis").textContent=tx("tradeBasis");
   el("foothead").textContent=tx("footTitle");
@@ -1345,7 +1373,8 @@ function render(){
 
   /* 목록 */
   el("bookhead").textContent=`${tx("positions",B.list.length)} · ${money(B.tc)}`;
-  el("bookcap").textContent=tx("costArrow",fdate(B.cur.period));
+  /* 추정 수익률이 어떻게 나오는지는 13F 자료 안내의 그 절로 바로 갑니다. */
+  el("bookcap").innerHTML=`${esc(tx("costArrow",fdate(B.cur.period)))} · <a href="/titans/13f/?lang=${LANG}#cost">${tx("costHow")}</a>`;
   /* 열 이름은 **줄마다 되풀이하지 않고 머리에 한 번만** 적습니다 — 26줄이면
      같은 말이 78번 나오고, 라벨이 숫자보다 자리를 더 차지합니다(4번 성적표에서
      이미 같은 판단을 했습니다). 줄마다 바뀌는 `BUY`/`SELL` 만 줄 안에 둡니다. */
@@ -1386,6 +1415,10 @@ function render(){
     el("bookcut").textContent="";
   }
   el("book").hidden=false;
+  el("jumpline").hidden=false;
+  /* 주소에 #book 을 달고 들어왔으면 목록을 그린 뒤 거기로 갑니다 — 처음에는
+     목록이 아직 없어서 브라우저가 찾아갈 자리가 없었습니다. 한 번만. */
+  if(location.hash==="#book"&&!JUMPED){ JUMPED=true; el("book").scrollIntoView(); }
   /* **폭은 카드를 펼친 뒤에 잽니다.** 위에서 재려고 했더니 그때는 `#book` 이
      아직 `hidden` 이라 `clientWidth` 가 0 이었고, 390px 화면에서도 900px 짜리
      기본값으로 그려졌습니다(실측에서 잡음). 값이 달라졌으면 한 번 다시 그립니다 —

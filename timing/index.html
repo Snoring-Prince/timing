@@ -127,6 +127,7 @@ ko:{
   medHead:"중위 수익률", nowOf:s=>`지금 ${s}`,
   btTitleDefault:"지수별 수익률",
   noBt:"과거 상승 비율 자료가 아직 없습니다.<br>첫 계산이 끝나면 여기에 표시됩니다.",
+  btFail:"통계를 불러오지 못했습니다.",retry:"다시 시도",
   oldFmt:"데이터가 옛 형식입니다.<br>Actions에서 Update backtest를 한 번 실행하면 나옵니다.",
   loadFail:"데이터를 불러오지 못했습니다",
   loadFailPanel:"데이터를 불러오지 못했습니다.<br>잠시 후 새로고침해 주세요.",
@@ -148,6 +149,7 @@ ko:{
       }
   },
   aria:{range:"차트 기간",hold:"보유 기간",axis:"잣대",lang:"언어",
+    keys:"좌우 방향키로 값을 하나씩 볼 수 있습니다",
     lines:"볼 선",main:"가격과 공포 추이",
     gauge:(l,v)=>`${l} 추이, 현재 ${v}`,
     chart:n=>`${n} 전고점 대비 추이`,
@@ -201,6 +203,7 @@ en:{
   medHead:"Median return", nowOf:s=>`${s} now`,
   btTitleDefault:"Returns by level",
   noBt:"No backtest data yet.<br>It will appear here after the first run.",
+  btFail:"Could not load the statistics.",retry:"Try again",
   oldFmt:"This data is in an older format.<br>Run “Update backtest” once in Actions.",
   loadFail:"Could not load the data",
   loadFailPanel:"Could not load the data.<br>Please refresh in a moment.",
@@ -221,6 +224,7 @@ en:{
       }
   },
   aria:{range:"Chart range",hold:"Holding period",axis:"Gauge",lang:"Language",
+    keys:"Use the left and right arrow keys to step through the values",
     lines:"Lines to show",main:"Price and fear over time",
     gauge:(l,v)=>`${l} trend, currently ${v}`,
     chart:n=>`${n}, drawdown from the peak`,
@@ -446,6 +450,10 @@ body{
 /* hover 와 focus 를 한 줄에 묶어 두면 키보드 초점이 마우스 hover 와 똑같아 보인다.
    다른 버튼은 전부 2px 테두리를 두르는데 여기만 1px 색 변화뿐이었다. */
 .info:hover{border-color:var(--ink-2);color:var(--ink)}
+/* 그림은 15px 동그라미 그대로 두고 누르는 자리만 39px 로 넓힌다(2026-12-05 사용성 검수).
+   손가락은 15px 를 맞히기 어렵다. 넓힌 자리를 눌러도 이 버튼이 눌린 것으로 잡힌다. */
+.info{position:relative}
+.info::after{content:"";position:absolute;inset:-12px;border-radius:50%}
 .info:focus-visible{border-color:var(--ink-2);color:var(--ink);
   outline:2px solid var(--ink);outline-offset:2px}
 .pop{position:absolute;z-index:30;max-width:300px;background:var(--card);border:1px solid var(--rule);
@@ -663,6 +671,9 @@ body.settled .fade{animation:none;opacity:1}
 }
 
 .empty{padding:44px 20px;text-align:center;font-family:var(--mono);font-size:12px;color:var(--ink-3);line-height:1.9}
+.empty .retry{margin-top:12px;min-height:44px;padding:0 18px;border:1px solid var(--rule);border-radius:9px;
+  background:var(--card);color:var(--ink);font-family:var(--body);font-size:13px;font-weight:600;cursor:pointer}
+.empty .retry:disabled{color:var(--ink-3);cursor:default}
 /* ---------- 설명 글 (검색엔진이 읽는 유일한 본문) ----------
    숫자와 차트는 전부 JS 로 그려집니다. 크롤러는 JS 를 안 돌리므로
    이 글이 **HTML 에 직접 박혀 있어야** 합니다. 사전(D)에 넣으면
@@ -764,6 +775,14 @@ body{background:#fff;background-image:none}
   letter-spacing:-1px;color:var(--ink);text-decoration:none}
 .site-mark{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;
   border-radius:8px;background:var(--accent);color:white;font-size:17px;letter-spacing:0}
+/* 메뉴는 넓은 화면에서 로고와 언어 사이, 좁아지면 둘째 줄(대문과 같은 자리). */
+.site-header{flex-wrap:wrap}
+.site-header .service-nav{margin-left:auto}
+@media(max-width:980px){
+  .site-header{gap:6px 16px;padding:14px 0 6px}
+  .site-header .language-control{margin-left:auto}
+  .site-header .service-nav{order:3;width:100%;margin:0}
+}
 .seg.mini.lang{background:#f3f5f9;border:0;border-radius:8px;padding:3px;gap:2px}
 .seg.mini.lang button{font-family:var(--body);font-size:11px;font-weight:600;padding:7px 9px;min-height:32px}
 .seg.mini.lang button+button{border:0}
@@ -827,8 +846,13 @@ body.settled .bt-series{stroke-dasharray:var(--series-dash)}
 .about .prose h3{font-family:var(--body);font-size:14px;letter-spacing:0}
 .about .prose p{font-size:13px}
 .support,.foot,.disc .guide,.back{font-family:var(--body);font-size:12px;line-height:1.9}
+/* 불러오는 중·실패 안내도 읽는 글이다 — 작은 고정폭이면 한글 자간이 벌어진다. */
+.empty{font-family:var(--body);font-size:13px}
 .disc{font-size:12.5px}
 a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+/* 차트에도 키보드 초점이 간다(←·→ 로 값을 옮김). 선과 겹치지 않게 칸 여백 안에 두른다. */
+.chart svg:focus{outline:none}
+.chart svg:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
 @media(hover:hover){.story-actions a:hover,.site-brand:hover{color:var(--accent)}}
 @media(max-width:760px){
   .wrap{padding:0 24px 44px}
@@ -862,6 +886,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 }
 </style>
 <link rel="stylesheet" href="/shared/language-picker.css?v=2026-10-05-lang">
+<link rel="stylesheet" href="/shared/service-nav.css?v=2026-12-05">
 <script src="/shared/language-picker.js?v=2026-10-05-lang"></script>
 </head>
 <body>
@@ -869,6 +894,16 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 
   <header class="site-header">
     <a class="site-brand" id="home-link" href="/"><span class="site-mark" aria-hidden="true">↗</span>itpaidoff.</a>
+    <!-- 서비스 메뉴는 모든 화면이 같은 순서로 씁니다(shared/service-nav.css).
+         글자 표식이 data-lang 이 아니라 data-copy 인 이유는 이야기 본문과 같습니다 —
+         이 화면의 클릭 처리기가 [data-lang] 을 언어 버튼으로 잡습니다. -->
+    <nav class="service-nav" aria-label="Main">
+      <a href="/" data-route="/"><span data-copy="ko">홈</span><span data-copy="en">Home</span></a>
+      <a href="/timing/" data-route="/timing/" aria-current="page"><span data-copy="ko">다니엘의 타이밍</span><span data-copy="en">Daniel’s timing</span></a>
+      <a href="/titans/" data-route="/titans/"><span data-copy="ko">거장들의 선택</span><span data-copy="en">Titans’ picks</span></a>
+      <a href="/samuel/" data-route="/samuel/"><span data-copy="ko">사무엘의 결정</span><span data-copy="en">Samuel’s decision</span></a>
+      <a href="/olympics/" data-route="/olympics/"><span data-copy="ko">투자 올림픽</span><span data-copy="en">Investment Olympics</span></a>
+    </nav>
     <div class="language-control" id="lang-seg"></div>
   </header>
 
@@ -1153,18 +1188,29 @@ function pointRuns(pts){
   return runs;
 }
 
-/* ================= 호버 ================= */
+/* ================= 호버 =================
+   마우스는 올려 둔 동안만 보여 준다. 손가락·펜은 탭한 자리의 값을 손을 뗀 뒤에도
+   남기고 차트 밖을 누르면 지운다 — 전에는 손을 떼는 순간 사라져 휴대폰에서는
+   아무것도 못 읽었다(2026-12-05 사용성 검수). 키보드는 차트에 초점을 두고
+   ←·→·Home·End 로 옆 값을 옮긴다(사무엘·올림픽 차트와 같은 키). */
 function attachHover(box,meta){
   const svg=box.querySelector("svg");
-  const tip=document.createElement("div");tip.className="tip";box.appendChild(tip);
+  const tip=document.createElement("div");tip.className="tip";
+  tip.setAttribute("role","status");tip.setAttribute("aria-live","polite");
+  box.appendChild(tip);
   const cross=svg.querySelector(".cross"),cline=svg.querySelector(".cline");
   /* 점은 여러 개일 수 있다. meta.pts 가 있으면 선 개수만큼 함께 움직인다. */
   const cdots=[...svg.querySelectorAll(".cdot")];
-  const move=e=>{
+  let cur=-1,pinned=false;
+  const at=e=>{
     const rc=svg.getBoundingClientRect();
     const vx=(e.clientX-rc.left)*(meta.W/rc.width);
-    let k=meta.nearest?meta.nearest(vx):Math.round((vx-meta.L)/meta.pw*(meta.n-1));
+    return meta.nearest?meta.nearest(vx):Math.round((vx-meta.L)/meta.pw*(meta.n-1));
+  };
+  const show=k=>{
     k=Math.max(0,Math.min(meta.n-1,k));
+    cur=k;
+    const rc=svg.getBoundingClientRect();
     const x=meta.X(k);
     const ys=meta.pts?meta.pts(k):[meta.Y(meta.val(k))];
     cline.setAttribute("x1",x);cline.setAttribute("x2",x);
@@ -1181,11 +1227,43 @@ function attachHover(box,meta){
     const tw=tip.offsetWidth,bw=box.clientWidth,lx=parseFloat(tip.style.left);
     tip.style.left=Math.max(tw/2+4,Math.min(bw-tw/2-4,lx))+"px";
   };
-  const out=()=>{cross.style.opacity=0;tip.classList.remove("on")};
-  svg.addEventListener("pointermove",move);
-  svg.addEventListener("pointerleave",out);
+  const out=()=>{cur=-1;pinned=false;cross.style.opacity=0;tip.classList.remove("on")};
+  const first=()=>cur>=0?cur:(meta.start!=null?meta.start:meta.n-1);
+  svg.addEventListener("pointermove",e=>show(at(e)));
+  /* 탭은 손을 뗀 자리를 남긴다. 위 차트를 끌어 옮긴 뒤에는 남기지 않는다 —
+     그때 손가락이 멈춘 자리는 고른 날짜가 아니다. */
+  svg.addEventListener("pointerup",e=>{
+    if(!e.pointerType||e.pointerType==="mouse"||(DRAG&&DRAG.moved))return;
+    show(at(e));pinned=true;
+  });
+  svg.addEventListener("pointerleave",()=>{if(!pinned)out()});
+  /* 손가락이 세로로 움직여 브라우저가 화면을 넘기기 시작하면 지운다. */
   svg.addEventListener("pointercancel",out);
+  svg.setAttribute("tabindex","0");
+  const lab=svg.getAttribute("aria-label");
+  if(lab)svg.setAttribute("aria-label",lab+". "+tx("aria").keys);
+  /* 마우스로 눌러 생긴 초점은 건너뛴다 — 그건 위 처리기들이 맡는다. */
+  svg.addEventListener("focus",()=>{
+    if(!svg.matches||!svg.matches(":focus-visible"))return;
+    show(first());pinned=true;
+  });
+  svg.addEventListener("blur",out);
+  svg.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){out();return}
+    if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+    e.preventDefault();
+    show(e.key==="Home"?0:e.key==="End"?meta.n-1:first()+(e.key==="ArrowLeft"?-1:1));
+    pinned=true;
+  });
+  box.dataset.hover="";
+  box.hoverOut=()=>{if(pinned)out()};
 }
+/* 손가락으로 남겨 둔 값은 그 차트 밖을 누르면 지운다. */
+document.addEventListener("pointerdown",e=>{
+  document.querySelectorAll("[data-hover]").forEach(b=>{
+    if(b.hoverOut&&!(e.target&&b.contains(e.target)))b.hoverOut();
+  });
+});
 
 /* ================= 지수 패널 ================= */
 /* 지수 이름 — 사전이 우선, 모르는 지수면 데이터 파일에 든 이름을 쓴다 */
@@ -1745,13 +1823,17 @@ function paintStatic(){
   put("tagline",tx("tagline"));
   const home=document.getElementById("home-link");
   if(home)home.setAttribute("href","/?lang="+LANG);
+  /* 메뉴도 지금 언어를 들고 간다 — 저장 설정이 막혀 있어도 이동한 화면이 같은 언어로 열린다. */
+  document.querySelectorAll("[data-route]").forEach(a=>a.setAttribute("href",a.dataset.route+"?lang="+LANG));
+  const nav=document.querySelector("nav.service-nav");
+  if(nav)nav.setAttribute("aria-label",LANG==="ko"?"메인 메뉴":"Main");
   const back=document.querySelector("a.back");
   if(back)back.setAttribute("href","/?lang="+LANG);
   put("fng-name",axName(btAx));
   const st=document.getElementById("stamp");
   if(st)paintStamp();
-  if(!BT){ put("bt-body",'<div class="empty">'+tx("loading")+'</div>');
-           put("bt-title",tx("btTitleDefault")); }
+  if(!BT){ put("bt-title",tx("btTitleDefault"));
+           if(BTFAIL)renderBT(); else put("bt-body",'<div class="empty">'+tx("loading")+'</div>'); }
   langSeg();
 }
 /* 후원 한 줄. 주소가 없으면 아무 것도 그리지 않고 줄을 숨긴 채로 둔다 —
@@ -1824,6 +1906,9 @@ document.addEventListener("click",e=>{
    현재 지수가 속한 구간은 표에서 강조한다.
    데이터는 data/backtest.json — 주 1회 GitHub Actions가 다시 계산한다. */
 let BT=null,btH="1Y",btAx="fng";
+/* 통계 파일을 받다가 실패했는지. '아직 계산 전'(noBt)과 다르게 알린다 — 받기만
+   실패한 것을 "첫 계산이 끝나면 표시됩니다"라고 하면 틀린 말이 된다(2026-12-05 검수). */
+let BTFAIL=false;
 /* 버튼 글자는 위 지수 패널과 같은 30D·1Y 꼴, 문장에서는 한글로 푼다 */
 /* 보유기간 이름표는 사전에서 온다 — tx("hold")[btH] */
 const H_ORDER=["30D","90D","180D","1Y","3Y","5Y"];
@@ -2060,8 +2145,11 @@ function btHover(){
   const box=document.getElementById("bt-c"),G=BTGEO;
   if(!box||!G)return;
   const S=G.S,a=G.a,v0=G.v0;
+  const now=axNow();
   attachHover(box,{
     W:G.W,L:G.L,pw:G.pw,n:G.v1-v0+1,
+    /* 키보드로 처음 들어오면 지금 지수 자리부터 */
+    start:now==null?null:Math.round(Math.max(a.lo,Math.min(a.hi,now)))-v0,
     X:k=>G.X(v0+k),Y:G.Y1,
     val:k=>S[0].med[v0+k]!=null?S[0].med[v0+k]:G.r.lo,
     /* 위 칸 수익률 점들, 그다음 아래 칸 승률 점들 — SVG 의 .cdot 순서와 같다 */
@@ -2136,7 +2224,7 @@ function renderBT(){
     body.innerHTML='<div class="empty">'+msg+'</div>';
   };
   if(!BT||!BT.indices){
-    blank(tx("noBt"));
+    blank(BTFAIL?tx("btFail")+'<br><button type="button" class="retry" data-retry>'+tx("retry")+'</button>':tx("noBt"));
     return;
   }
   if(!BT.axes||!BT.axes.length){
@@ -2228,9 +2316,17 @@ async function loadBT(){
     const r=await fetch(dashboardData("backtest.json")+"?v="+v,{cache:"no-store"});
     if(!r.ok)throw new Error("HTTP "+r.status);
     BT=await r.json();
-  }catch(e){BT=null;console.error(e)}
+    BTFAIL=false;
+  }catch(e){BT=null;BTFAIL=true;console.error(e)}
   renderBT();
 }
+/* 실패했으면 그 자리에서 다시 받는다. 새로고침하면 위 차트에서 끌어 둔 자리까지 잃는다. */
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-retry]");
+  if(!b||b.disabled)return;
+  b.disabled=true;b.textContent=tx("loading");
+  loadBT();
+});
 
 function paintStamp(){
   const el=document.getElementById("stamp");

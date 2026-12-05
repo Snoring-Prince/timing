@@ -68,6 +68,30 @@
       $('reserve-note').textContent=LANG==='ko'?`처음 목돈을 ${o.months}등분합니다. 기다리는 동안 생긴 BIL 수익도 각 몫과 함께 주식으로 옮깁니다.`:`Initial cash is divided into ${o.months} equal portions. Each portion’s BIL return moves into equities with it.`;
       draw();paintSamples();
     }catch(e){status(e.message==='inputs'?'inputs':e.message==='range'?'range':'error',ready&&['inputs','range'].includes(e.message));}
+    paintChoice();
+  }
+  /* 설정 바로 아래 한 문장 — 고른 조건과 그 결과. 위 '기본 예시'는 늘 같은 조건이라,
+     조건을 바꾼 뒤 어느 숫자가 내 것인지 헷갈리지 않게 한다(2026-12-05 사용성 검수). */
+  function paintChoice(){
+    const el=$('choice-summary'),s=DATA&&SAMPLE.length?M.summarize(SAMPLE):null;
+    if(!s){el.hidden=true;el.replaceChildren();return;}
+    const o=options(),ko=LANG==='ko',ticker=$('asset').value==='ndx'?'QQQ':'SPY',start=$('start').value||'—';
+    const amount=o.amount>0?money(o.amount):'—',pct=n=>(n/s.n*100).toFixed(1)+'%';
+    const cond=ko?`내 조건 · ${ticker} · ${amount} · ${start} 시작 · ${o.months}개월 분할 · ${o.years}년 보유`
+                 :`Your settings · ${ticker} · ${amount} · starting ${start} · ${o.months}-month phase-in · ${o.years}-year horizon`;
+    const side=k=>ko?(k==='lump'?'한 번에 넣은 쪽':'나눠 넣은 쪽'):(k==='lump'?'the lump sum':'phased investing');
+    const lead=s.lump===s.split?null:s.lump>s.split?'lump':'split';
+    const many=ko?(lead?`시작월을 바꾼 ${s.n}번 중에서는 ${side(lead)}이 ${s[lead]}번(${pct(s[lead])}) 더 많이 남았습니다.`:`시작월을 바꾼 ${s.n}번 중 두 방법이 더 많이 남은 횟수는 ${s.lump}번씩 같았습니다.`)
+                 :(lead?`across ${s.n} starting months, ${side(lead)} ended ahead ${s[lead]} times (${pct(s[lead])}).`:`across ${s.n} starting months, each method ended ahead ${s.lump} times.`);
+    let one='';
+    if(RESULT){
+      const gap=RESULT.split-RESULT.lump,who=gap>0?'split':'lump';
+      one=ko?(Math.abs(gap)<1?'이 달에 시작했다면 마지막 금액 차이는 1달러 미만이었고, ':`이 달에 시작했다면 ${side(who)}에 ${money(Math.abs(gap))} 더 남았고, `)
+            :(Math.abs(gap)<1?'Starting that month, the two ended within $1 of each other; ':`Starting that month, ${side(who)} ended ${money(Math.abs(gap))} ahead; `);
+    }
+    const text=one+(!one&&!ko?many[0].toUpperCase()+many.slice(1):many);
+    const b=document.createElement('strong');b.textContent=cond;
+    el.replaceChildren(b,document.createTextNode(text));el.hidden=false;
   }
   function paintSamples(){
     const s=M.summarize(SAMPLE);if(!s){$('samples').hidden=true;$('samples-heading').hidden=true;return;}
@@ -141,5 +165,5 @@
     const rows=M.paired(data,$('asset').value);M.paired(data,'spx');M.paired(data,'ndx');DATA=data;
     paintDataRange();
     $('start').value=M.addMonths(rows.at(-1)[0],-37).slice(0,7);render();
-  }).catch(()=>{FAIL=true;DATA=null;status('error');});
+  }).catch(()=>{FAIL=true;DATA=null;status('error');paintChoice();});
 })();

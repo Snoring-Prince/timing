@@ -21,7 +21,7 @@
 <meta name="theme-color" content="#ffffff">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Investment Olympics","url":"https://itpaidoff.com/olympics/","inLanguage":["en","ko"],"description":"Replay five investment decisions using the same initial cash and historical observations."}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="style.css?v=2026-10-23-characters">
+<link rel="stylesheet" href="style.css?v=2026-12-05-nav">
 <link rel="stylesheet" href="/shared/language-picker.css?v=2026-10-05-lang">
 <script src="/shared/language-picker.js?v=2026-10-05-lang"></script>
 <script src="strategies/john.js?v=2026-10-06" defer></script>
@@ -47,6 +47,9 @@
 <p class="eyebrow"><span data-lang="ko">투자 올림픽</span><span data-lang="en">Investment Olympics</span></p>
 <h1><span data-lang="ko">같은 돈, 다섯 가지 선택.</span><span data-lang="en">Same cash. Five different choices.</span></h1>
 <p><span data-lang="ko">같은 목돈 앞에서도 고민은 달랐습니다. 한 사람을 골라 이야기를 읽고, 그 선택이 어떤 결과로 이어졌는지 확인해 보세요.</span><span data-lang="en">The same starting cash, but different doubts. Choose a person, read their story, then discover how their choice turned out.</span></p>
+<!-- 사람을 고르기 전에 출발 금액과 기간부터 — 결과는 아직 보여 주지 않는다(2026-12-05 사용성 검수).
+     app.js 의 applied() 가 지금 적용된 조건으로 채운다. 조건 바꾸기는 이야기 아래에 그대로 있다. -->
+<p id="applied" class="comparison-context"></p>
 </section>
 <section id="character-picker" class="character-picker" aria-labelledby="character-heading">
 <h2 id="character-heading" tabindex="-1"><span data-lang="ko">누구의 고민이 나와 닮았나요?</span><span data-lang="en">Whose doubts sound like yours?</span></h2>
@@ -69,7 +72,6 @@
 <button type="button" id="reveal-result" disabled><span data-lang="ko">이 선택의 결과 보기 →</span><span data-lang="en">See how this choice turned out →</span></button>
 </section>
 
-<p id="applied" class="comparison-context"></p>
 <details class="settings-panel" id="condition-panel"><summary><span data-lang="ko">금액·기간·투자 조건 바꾸기</span><span data-lang="en">Change cash, dates & decisions</span></summary>
 <form id="settings">
 <div class="controls">

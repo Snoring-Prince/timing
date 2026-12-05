@@ -62,6 +62,24 @@ body{
 .tmark.img{background:var(--card);border:1px solid var(--rule-2)}
 .tmark img{width:100%;height:100%;object-fit:contain;display:block}
 .mast-right{display:flex;flex-direction:column;align-items:flex-end;gap:9px}
+/* 위 머리글(로고·메뉴·언어)은 shared/service-nav.css 가 그립니다. 지금 서비스 표시는
+   투자자 목록의 카드 색 — 목록에서 넘어와도 같은 링크가 같은 색으로 켜져 있습니다. */
+.site-bar{--nav-on-bg:#fff0e6;--nav-on-ink:#ac481c}
+/* 눈썹줄은 투자자 목록으로 돌아가는 링크입니다(2026-12-05). 글자 모양은 그대로 두고
+   밑줄만 보입니다 — 누를 수 있다는 표시입니다. */
+.eyebrow a{color:inherit;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:3px;
+  display:inline-block;padding:8px 0;margin:-8px 0}   /* 글자는 작아도 누르는 자리는 28px — 줄 간격은 그대로 */
+@media(hover:hover){.eyebrow a:hover{color:var(--ink)}}
+/* 보유 목록으로 곧장 — 소개·요약·이번 분기를 건너뜁니다. 목록을 그린 뒤에만 보입니다. */
+.jumpline{margin:12px 0 0}
+.jump{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;
+  border:1px solid var(--rule);background:var(--card);color:var(--ink);text-decoration:none;
+  font-family:var(--body);font-weight:600;font-size:var(--t-small);letter-spacing:0}
+@media(hover:hover){.jump:hover{border-color:var(--ink)}}
+.jump:focus-visible,.eyebrow a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#book{scroll-margin-top:12px}
+#bookcap a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;
+  display:inline-block;padding:8px 0;margin:-8px 0}
 .stamp{font-family:var(--mono);font-size:var(--t-small);color:var(--ink-3);text-align:right}
 .trade-basis{margin:8px 0 0;font-family:var(--mono);font-size:var(--t-small);line-height:1.7;color:var(--ink-3)}
 /* 자료에 구멍이 났을 때만 나오는 줄. 값이 아니라 경고이므로 --ink-2 로
@@ -141,7 +159,7 @@ html:not([lang="ko"]) .bio [data-lang="ko"]{display:none}
 .filing-overview p{margin:8px 0 0;font-size:var(--t-text);line-height:1.75;color:var(--ink-2)}
 .filing-overview .overview-date{margin:0;font-size:var(--t-label);color:var(--ink-3)}
 .overview-holdings{margin-top:8px;font-size:var(--t-text);color:var(--ink-2)}
-.overview-holdings summary{width:fit-content;max-width:100%;padding:6px 0;cursor:pointer;font-weight:600}
+.overview-holdings summary{width:fit-content;max-width:100%;min-height:44px;box-sizing:border-box;padding:12px 0;cursor:pointer;font-weight:600}
 .overview-holdings table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 .overview-holdings caption{text-align:start;margin:6px 0;font-size:var(--t-small)}
 .overview-holdings th,.overview-holdings td{padding:6px 4px;border-bottom:1px solid var(--rule-2);text-align:end}
@@ -378,6 +396,9 @@ html:not([lang="ko"]) .mid>.metric>.note{min-width:96px}
 .lifeseg{margin:0 0 7px;max-width:100%;overflow-x:auto;
   -webkit-overflow-scrolling:touch}
 .lifeseg button{flex:0 0 auto}
+/* 누름 영역은 약 44px(2026-12-05 사용성 검수 — 전에는 높이 19px 이었습니다).
+   글자 크기는 그대로 두고 칸만 키웁니다. */
+.seg.mini.lifeseg button{min-height:44px;min-width:44px;padding:0 10px}
 .lifescroll{position:relative;overflow-x:auto;overflow-y:hidden;min-width:0;
   -webkit-overflow-scrolling:touch}
 .lifescroll svg{display:block}
@@ -405,8 +426,8 @@ details.rec>summary{list-style:none;cursor:pointer;display:inline-flex;
   -webkit-tap-highlight-color:transparent}
 details.rec>summary::-webkit-details-marker{display:none}
 details.rec>summary::marker{content:""}
-.recbtn{display:inline-flex;align-items:center;gap:6px;
-  border:1px solid var(--rule);background:var(--card);padding:5px 10px;
+.recbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;
+  border:1px solid var(--rule);background:var(--card);padding:0 12px;   /* 누름 높이 44px(2026-12-05) */
   font-family:var(--cond);font-weight:600;font-size:var(--t-label);
   letter-spacing:.06em;color:var(--ink-2);line-height:1.2}
 /* 캐럿은 목록의 '더 보기' 와 같은 글자입니다 — 이 화면에서 무언가 열린다는
@@ -578,7 +599,6 @@ body.settled .fade{animation:none}
   .panel{padding:14px}
   .masthead{flex-direction:column;align-items:flex-start;gap:12px}
   .mast-right{align-items:flex-start}
-  .mast-right .language-picker .lp-options{inset-inline-start:0;inset-inline-end:auto}
   .stamp{text-align:left}
   .masthead h1{font-size:24px;gap:9px}
   .tmark{width:26px;height:26px;font-size:var(--t-micro)}

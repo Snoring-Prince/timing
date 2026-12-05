@@ -22,11 +22,11 @@
 <meta name="theme-color" content="#ffffff">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Samuel’s decision","url":"https://itpaidoff.com/samuel/","inLanguage":["en","ko"],"description":"Historical comparison of lump-sum and phased investing using the same initial cash."}</script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
-<link rel="stylesheet" href="style.css?v=historical-example-1">
+<link rel="stylesheet" href="style.css?v=2026-12-05-choice">
 <link rel="stylesheet" href="/shared/language-picker.css?v=2026-10-05-lang">
 <script src="/shared/language-picker.js?v=2026-10-05-lang"></script>
 <script src="model.js?v=2026-11-23-first-month" defer></script>
-<script src="app.js?v=2026-11-stats" defer></script>
+<script src="app.js?v=2026-12-05-choice" defer></script>
 <script src="/shared/stats.js?v=2" defer></script>
 </head>
 <body>
@@ -38,6 +38,7 @@
       <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘의 타이밍</span><span data-lang="en">Daniel’s timing</span></a>
       <a href="/titans/" data-route="/titans/"><span data-lang="ko">거장들의 선택</span><span data-lang="en">Titans’ picks</span></a>
       <a href="/samuel/" data-route="/samuel/" aria-current="page"><span data-lang="ko">사무엘의 결정</span><span data-lang="en">Samuel’s decision</span></a>
+      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko">투자 올림픽</span><span data-lang="en">Investment Olympics</span></a>
     </nav>
     <div class="language-control" id="language-control"></div>
   </header>
@@ -56,6 +57,7 @@
   </section>
   <!-- SAMUEL-EXAMPLE:START -->
   <section class="historical-example" aria-labelledby="example-heading">
+    <p class="example-label"><span data-lang="ko">기본 예시 · SPY · 6개월 분할 · 3년 보유</span><span data-lang="en">Fixed example · SPY · 6-month phase-in · 3-year horizon</span></p>
     <h2 id="example-heading"><span data-lang="ko">S&amp;P 500에 한 번에 넣을까, 6개월로 나눠 넣을까?</span><span data-lang="en">Invest in the S&amp;P 500 all at once or over six months?</span></h2>
     <div data-lang="ko">
       <p>2007-06부터 2023-11까지 시작월을 한 달씩 옮겨 같은 목돈을 SPY에 투자했을 때의 결과를 비교했습니다. 3년 뒤 일시금 투자에 더 많이 남은 경우는 198개 시작월 중 <strong>137회(69.2%)</strong>, 분할 투자에 더 많이 남은 경우는 61회(30.8%)였습니다. 각 시작월의 3년 수익률 차이(일시금 − 분할)를 구하면 중앙값은 +3.7%p였습니다.</p>
@@ -83,6 +85,9 @@
       <p class="control-note" id="start-range" aria-live="polite"></p>
     </form>
   </section>
+  <!-- 고른 조건과 그 결과를 한 문장으로. 위 '기본 예시'는 늘 같은 조건이라 조건을 바꾸면
+       어느 숫자가 내 것인지 헷갈린다(2026-12-05 사용성 검수). app.js 의 paintChoice() 가 채운다. -->
+  <p class="choice-summary" id="choice-summary" aria-live="polite" hidden></p>
   <p class="status" id="status" role="status" aria-live="polite"></p>
   <button class="range-recovery" id="use-valid-start" type="button" hidden></button>
   <section class="panel" id="comparison" hidden aria-label="Historical comparison">
