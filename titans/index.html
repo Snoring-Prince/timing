@@ -141,15 +141,32 @@ a.card:hover .go{background:var(--accent);color:#fff}
   .face{width:64px;height:64px}
   .card h2{font-size:18px}
 }
+/* 메뉴는 넓은 화면에서 로고와 언어 사이, 좁아지면 둘째 줄(대문과 같은 자리).
+   지금 서비스 표시는 이 화면의 카드 색을 씁니다. */
+.top{flex-wrap:wrap;--nav-on-bg:var(--tint);--nav-on-ink:var(--accent)}
+.top .service-nav{margin-left:auto}
+@media (max-width:980px){
+  .top{gap:6px 16px;padding:14px 0 6px}
+  .top .language-control{margin-left:auto}
+  .top .service-nav{order:3;width:100%;margin:0}
+}
 
 </style>
 <link rel="stylesheet" href="/shared/language-picker.css?v=2026-10-05-lang">
+<link rel="stylesheet" href="/shared/service-nav.css?v=2026-12-05">
 <script src="/shared/language-picker.js?v=2026-10-05-lang"></script>
 </head>
 <body>
 <main>
   <header class="top">
     <a class="brand" href="/" data-route="/"><span class="mark" aria-hidden="true">↗</span>itpaidoff.</a>
+    <nav class="service-nav" aria-label="Main">
+      <a href="/" data-route="/"><span data-lang="ko">홈</span><span data-lang="en">Home</span></a>
+      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘의 타이밍</span><span data-lang="en">Daniel’s timing</span></a>
+      <a href="/titans/" data-route="/titans/" aria-current="page"><span data-lang="ko">거장들의 선택</span><span data-lang="en">Titans’ picks</span></a>
+      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘의 결정</span><span data-lang="en">Samuel’s decision</span></a>
+      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko">투자 올림픽</span><span data-lang="en">Investment Olympics</span></a>
+    </nav>
     <div class="language-control" id="language-control"></div>
   </header>
 
@@ -330,6 +347,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
     document.querySelector(".guide").href="/titans/13f/?lang="+LANG;
     /* 저장 설정이 막혀 있어도 이동한 화면이 같은 언어로 열리게 한다(첫 화면과 같은 요령). */
     document.querySelectorAll("[data-route]").forEach(a=>a.href=a.dataset.route+"?lang="+LANG);
+    document.querySelectorAll("nav.service-nav").forEach(n=>n.setAttribute("aria-label",LANG==="ko"?"메인 메뉴":"Main"));
     document.querySelectorAll(".card[data-slug]").forEach(a=>a.href="/titans/"+a.dataset.slug+"/?lang="+LANG);
     if(window.LanguagePicker)window.LanguagePicker.mount(document.getElementById("language-control"),{lang:LANG,languages:window.LanguagePicker.options(LANGS),onChange:setLanguage});
     if(!S)return;

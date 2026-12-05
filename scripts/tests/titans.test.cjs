@@ -776,8 +776,8 @@ test('the list page has one card per registered investor, and the home card poin
   // 사용자 승인 대문은 투자자 숫자 대신 단체 그림을 보여 줍니다. 목록의 요약 수집은 그대로.
   assert.doesNotMatch(hub,/data\/titans\/summary\.json/);
   assert.doesNotMatch(hub,/data\/titans\/berkshire\.json/);
-  // 투자자 화면에서 목록으로 돌아가는 길이 있다.
-  assert.match(shared,/<a class="back" href="\/titans\/" id="backlist">/);
+  // 투자자 화면에서 목록으로 돌아가는 길이 있다(언어를 들고 간다 — data-route).
+  assert.match(shared,/<a class="back" href="\/titans\/" data-route="\/titans\/" id="backlist">/);
   assert.match(shared,/el\("backlist"\)\.textContent="← "\+tx\("brand"\)/);
 });
 

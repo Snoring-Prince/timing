@@ -1,0 +1,37 @@
+/* 서비스 메뉴 — 모든 화면이 같은 다섯 링크를 같은 순서로 씁니다(CLAUDE.md 1번).
+   여기는 메뉴의 모양만 둡니다. 머리글 안 어디에 앉는지는 화면마다 달라서
+   각 화면이 정합니다. 서비스를 더하면 모든 화면의 메뉴에 한 줄씩 더하고,
+   scripts/tests/nav.test.cjs 가 화면마다 순서·주소·이름이 같은지 대조합니다.
+
+   지금 화면(또는 그 화면이 속한 서비스)의 링크는 aria-current 로 표시합니다.
+   바탕·글자색은 서비스마다 다르므로 --nav-on-bg / --nav-on-ink 로 받습니다. */
+/* 두 언어 이름을 다 넣어 두고 한쪽만 보입니다. 화면 전체에 이 규칙이 없는 화면
+   (투자자 화면)도 있어서 메뉴 안에 따로 둡니다. 다니엘 화면은 data-copy 를 씁니다. */
+html[lang="ko"] .service-nav [data-lang="en"],html:not([lang="ko"]) .service-nav [data-lang="ko"]{display:none}
+.service-nav{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;
+  font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  font-size:13px;font-weight:600;line-height:1.2;letter-spacing:0}
+.service-nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;
+  padding:8px 10px;border-radius:8px;color:#475765;text-decoration:none;white-space:nowrap}
+.service-nav a[aria-current]{background:var(--nav-on-bg,#edf2ff);color:var(--nav-on-ink,#224ddb)}
+@media(hover:hover){.service-nav a:not([aria-current]):hover{color:#182132;background:#f3f5f9}}
+.service-nav a:focus-visible{outline:2px solid #224ddb;outline-offset:2px}
+@media(max-width:640px){.service-nav{gap:2px;font-size:12px}.service-nav a{padding:8px}}
+
+/* 머리글이 따로 없던 화면(투자자 화면·13F 자료 안내)이 쓰는 머리글.
+   다른 화면과 같은 로고·메뉴·언어 자리입니다. 이 화면들은 본문 폭이 900px 이라
+   메뉴가 로고 옆 한 줄에 안 들어가므로(영어 실측) 메뉴는 늘 둘째 줄입니다. */
+.site-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;margin:0 0 26px;padding:0 0 10px;
+  border-bottom:1px solid var(--rule-2,#dde3e9)}
+.site-bar .site-brand{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-right:auto;
+  font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  font-size:22px;font-weight:800;letter-spacing:-1px;line-height:1.2;color:#182132;text-decoration:none}
+.site-bar .site-mark{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;
+  border-radius:8px;background:#224ddb;color:#fff;font-size:17px;font-weight:600;letter-spacing:0}
+.site-bar .service-nav{order:3;width:100%}
+.site-bar .site-brand:focus-visible{outline:2px solid #224ddb;outline-offset:2px}
+@media(max-width:640px){
+  .site-bar{margin-bottom:22px}
+  .site-bar .site-brand{font-size:20px}
+}
+@media(max-width:370px){.site-bar .site-brand{font-size:18px}.site-bar .site-mark{display:none}}
