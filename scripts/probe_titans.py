@@ -94,6 +94,11 @@ CANDIDATES = [
     # 종목 수·상위 50 비중·분기마다 새로 드는 비율을 먼저 잰다. CIK 는 기억에서 온 값.
     {"slug": "ark",         "who": "Cathie Wood",          "style": "growth",
      "ciks": ["0001697748"], "search": "ARK Investment"},
+    # 오크트리는 2026 3분기부터 13F 대신 13F-NT 를 냈고(2026-11-17), 대신 낸 곳이
+    # Brookfield Corp(028-14349)·Russell Investments·Hartree Partners 였다(정찰 2026-12-19).
+    # 브룩필드 13F 에서 오크트리 몫이 줄마다 번호로 갈리는지, 얼마나 되는지를 잰다.
+    {"slug": "brookfield",  "who": "Brookfield (Oaktree)", "style": "distressed",
+     "ciks": ["0001001085"], "search": "Brookfield Corp"},
 ]
 # 13F 를 내는지조차 모르는 이름 — 검색만 합니다.
 SEARCH_ONLY = [
@@ -205,26 +210,56 @@ def report_scope(cover, xml, period):
     except ET.ParseError:
         root = None
     if root is not None:
+        # 표의 줄에 붙는 번호는 표지의 `otherManager2` 칸마다 적힌 순번(sequenceNumber)이다.
+        # 순번이 바깥 칸에 있어서 안쪽 칸만 찍으면 번호와 이름을 잇지 못한다
+        # (2026-12-19 오크트리가 13F-NT 로 바뀌어 브룩필드 공시에서 오크트리 줄을 찾을 때).
+        numbered = set()
+        for el in root.iter():
+            if f13.local(el.tag).lower() != "othermanager2":
+                continue
+            leaves = {f13.local(x.tag): x.text.strip() for x in el.iter()
+                      if x is not el and len(x) == 0 and (x.text or "").strip()}
+            if leaves:
+                seq = leaves.pop("sequenceNumber", "?")
+                included.append(f"순번 {seq} · " + " · ".join(f"{k} {v}" for k, v in leaves.items()))
+                numbered.update(id(x) for x in el.iter())
         for el in root.iter():
             tag = f13.local(el.tag)
             if tag == "reportType" and (el.text or "").strip():
                 kind = el.text.strip()
             # 함께 실린 운용사 한 칸 — 자식이 전부 잎인 안쪽 칸만(13F-NT 와 같은 요령).
+            if id(el) in numbered:
+                continue
             if "othermanager" in tag.lower() and len(el) and not any(len(x) for x in el):
                 leaves = {f13.local(x.tag): x.text.strip() for x in el.iter()
                           if x is not el and len(x) == 0 and (x.text or "").strip()}
                 if leaves:
                     included.append(" · ".join(f"{k} {v}" for k, v in leaves.items()))
-    tags = re.findall(rb"<(?:\w+:)?otherManager>\s*([^<]*?)\s*</", xml or b"")
-    rows = len(re.findall(rb"<(?:\w+:)?infoTable>", xml or b""))
+    rows = re.findall(rb"<(?:\w+:)?infoTable>(.*?)</(?:\w+:)?infoTable>", xml or b"", re.S)
     by = {}
-    for t in tags:
-        by[t.decode("utf-8", "replace")] = by.get(t.decode("utf-8", "replace"), 0) + 1
+    for row in rows:
+        def leaf(name):
+            m = re.search(rb"<(?:\w+:)?" + name + rb">\s*([^<]*?)\s*</", row)
+            return m.group(1).decode("utf-8", "replace") if m else ""
+        try:
+            value = int(float(leaf(b"value") or 0))
+        except ValueError:
+            value = 0
+        slot = by.setdefault(leaf(b"otherManager"), {"rows": 0, "value": 0, "names": {}})
+        slot["rows"] += 1
+        slot["value"] += value
+        name = leaf(b"nameOfIssuer")
+        slot["names"][name] = slot["names"].get(name, 0) + value
+    total = sum(s["value"] for s in by.values()) or 1
+    tagged = sum(s["rows"] for k, s in by.items() if k)
     print(f"      {period} 표지: 보고 종류 {kind} · 함께 실린 운용사 {len(included)}곳")
     for x in included:
         print(f"        {x}")
-    print(f"      {period} 표: {rows}줄 중 다른 운용사 번호가 붙은 줄 {sum(by.values())}"
-          + (" (" + ", ".join(f"{k or '빈칸'}: {v}" for k, v in sorted(by.items())) + ")" if by else ""))
+    print(f"      {period} 표: {len(rows)}줄 중 다른 운용사 번호가 붙은 줄 {tagged}")
+    # 번호(순번 묶음)마다 줄 수·표 금액 비중·금액 큰 이름 셋 — 누구 몫이 얼마인지 갈린다.
+    for k, s in sorted(by.items(), key=lambda kv: -kv[1]["value"]):
+        top = ", ".join(n for n, _ in sorted(s["names"].items(), key=lambda nv: -nv[1])[:3])
+        print(f"        번호 {k or '빈칸'}: {s['rows']}줄 · 금액 {s['value']/total:.1%} · {top}")
 
 
 def issuer_rows(held):

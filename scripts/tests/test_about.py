@@ -51,6 +51,18 @@ def drifted(fng_days=0, vix_days=0, avg=0.0, med=0.0, win24=0.0, window=0):
     return bt
 
 
+def written_now(bt):
+    """자료가 글에 쓰게 할 값 — 항목 이름마다(한·영이 같은 값을 쓴다)."""
+    return {name: ca.written(actual, dp) for name, _, _, actual, _, dp in ca.build(bt)}
+
+
+def page_days(page=PAGE):
+    """글에 지금 적힌 공포탐욕 전체 일수. **이번 주 숫자를 시험에 박아 두지 않는다** —
+    봇이 매주 이 숫자를 고쳐 쓰므로 박아 두면 다음 주에 깨진다(2026-12-06 첫 고쳐 쓰기
+    뒤 3,908 을 박아 둔 세 건이 실패했다)."""
+    return re.search(r"3일부터 ([\d,]+)일</b>", page).group(1)
+
+
 def number_runs(text):
     return re.findall(r"[\d,.]+", text)
 
@@ -113,25 +125,35 @@ class Flatten(unittest.TestCase):
 
 class Rewrite(unittest.TestCase):
     def test_a_normal_week_rewrites_only_the_numbers_in_both_languages(self):
+        # 기준은 자료와 맞춘 글이다 — 글과 자료가 어긋난 것은 아래 '커밋된 글' 시험이 따로 잡는다.
+        base, _, synced = ca.rewrite(PAGE, DATA)
+        self.assertEqual(synced, [])
         bt = drifted(fng_days=5, vix_days=5, avg=0.4, med=0.3, win24=1.4)
-        new, changes, problems = ca.rewrite(PAGE, bt)
+        new, changes, problems = ca.rewrite(base, bt)
         self.assertEqual(problems, [])
         # 문장·태그·줄바꿈은 한 글자도 안 바뀌고, 숫자 덩어리만 바뀐다.
-        self.assertEqual(masked(new), masked(PAGE))
-        moved = [(a, b) for a, b in zip(number_runs(PAGE), number_runs(new)) if a != b]
+        self.assertEqual(masked(new), masked(base))
+        moved = [(a, b) for a, b in zip(number_runs(base), number_runs(new)) if a != b]
         self.assertEqual(len(moved), len(changes))
+        # 어느 항목이 바뀌는지는 반올림 자리에 따라 주마다 다르다 — 자료에서 센다.
+        before, after = written_now(DATA), written_now(bt)
         names = sorted({(name, lang) for name, lang, _, _ in changes})
-        expected = sorted((name, lang) for name in (
-            "공포탐욕 전체 일수", "VIX+SPY 전체 일수", "평균 수익률", "중앙값",
-            "평균을 줄인 말", "승률(지수 24)") for lang in ("ko", "en"))
+        expected = sorted((name, lang) for name in before if before[name] != after[name]
+                          for lang in ("ko", "en"))
         self.assertEqual(names, expected)
+        self.assertIn(("공포탐욕 전체 일수", "ko"), names)
+        self.assertIn(("VIX+SPY 전체 일수", "en"), names)
+        # 고친 글에 적히는 꼴은 자료에서 따로 만들어 대조한다(천 단위 쉼표·소수 둘째 자리·반올림).
+        curve = bt["indices"]["spx"]["curve"]
+        y = curve["fng"]["h"]["1Y"]
+        days = f'{curve["fng"]["days"]:,}'
         text = ca.prose(new)
-        self.assertIn("3일부터 3,913일입니다", text["ko"])
-        self.assertIn("covers 3,913 days from 3 January 2011", text["en"])
-        self.assertIn("평균 수익률은 +23.75%", text["ko"])
-        self.assertIn("사면 24% 번다", text["ko"])
-        self.assertIn("make 24%", text["en"])
-        self.assertIn("24 는 82%", text["ko"])
+        self.assertIn(f"3일부터 {days}일입니다", text["ko"])
+        self.assertIn(f"covers {days} days from 3 January 2011", text["en"])
+        self.assertIn(f"평균 수익률은 +{y['avg'][0]:.2f}%", text["ko"])
+        self.assertIn(f"사면 {round(y['avg'][0])}% 번다", text["ko"])
+        self.assertIn(f"make {round(y['avg'][0])}%", text["en"])
+        self.assertIn(f"24 는 {round(y['win'][24])}%", text["ko"])
         # 고친 뒤의 대조는 경고도 없이 '전부 맞습니다'.
         code, out = quiet(ca.report, new, bt)
         self.assertEqual(code, 0)
@@ -201,13 +223,15 @@ class Refusals(unittest.TestCase):
         self.assertFalse(held["평균이 중앙값보다 훨씬 크다 (그래서 중앙값으로 긋는다)"])
 
     def test_a_reworded_sentence_writes_nothing(self):
-        page = PAGE.replace("3일부터 3,908일</b>입니다", "3일부터 약 3,908일</b>입니다", 1)
+        n = page_days()
+        page = PAGE.replace(f"3일부터 {n}일</b>입니다", f"3일부터 약 {n}일</b>입니다", 1)
         self.assertNotEqual(page, PAGE)
         out = self.refused(drifted(fng_days=5), page=page, expect="못 찾았습니다")
         self.assertIn("정규식도 같이 고쳐 주세요", out)
 
     def test_a_number_split_by_markup_is_left_for_a_person(self):
-        page = PAGE.replace("3일부터 3,908일</b>", "3일부터 3,9<i>08</i>일</b>", 1)
+        n = page_days()
+        page = PAGE.replace(f"3일부터 {n}일</b>", f"3일부터 {n[:3]}<i>{n[3:]}</i>일</b>", 1)
         self.assertNotEqual(page, PAGE)
         self.assertEqual(ca.prose(page), ca.prose(PAGE))
         self.refused(drifted(fng_days=5), page=page, expect="한 덩어리가 아닙니다")
