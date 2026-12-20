@@ -70,7 +70,9 @@
       const change=prior&&priorTotal&&weight!==null?weight-prior.value/priorTotal*100:null;
       return {...r,weight,change,newlyPresent:!!prev&&!prior};
     });
-    return {period:cur.period,filed:cur.filed||'',previous:prev?prev.period:null,stocks:rows.length,
+    // 다른 운용사가 대신 낸 13F 에서 골라 온 분기(오크트리 → 브룩필드, 2026년 3분기~).
+    const via=cur.via&&typeof cur.via.name==='string'?cur.via.name:'';
+    return {period:cur.period,filed:cur.filed||'',via,previous:prev?prev.period:null,stocks:rows.length,
       holdings,top:holdings.slice(0,3),
       appeared:prev?holdings.filter(r=>r.newlyPresent):[],
       absent:prev?before.filter(r=>!currentKeys.has(r.key)):[]};
@@ -139,7 +141,8 @@
     return ['en','ko'].map(lang=>{
       const ko=lang==='ko', name=escape(investor.name[lang]);
       const heading=ko?`${quarter(s.period,lang)} 보유 요약`:`${quarter(s.period,lang)} portfolio snapshot`;
-      const stamp=s.filed?(ko?`${date(s.filed,lang)} 공시`:`Filed ${date(s.filed,lang)}`):(ko?'공시일 미상':'Filing date unavailable');
+      const stamp=(s.filed?(ko?`${date(s.filed,lang)} 공시`:`Filed ${date(s.filed,lang)}`):(ko?'공시일 미상':'Filing date unavailable'))
+        +(s.via?(ko?` · ${s.via} 13F 에 함께 실린 몫`:` · reported within ${s.via}'s 13F`):'');
       const top=list(s.top.map(r=>label(r,weightText(r.weight))),lang);
       const held=ko?`${name}의 미국 상장 주식 보유 기록은 ${s.stocks}종목입니다.`
         :`${name} reports ${s.stocks} US-listed stock position${s.stocks===1?'':'s'}.`;
