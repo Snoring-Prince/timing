@@ -993,6 +993,53 @@ filings, use throwaway conversion code, verify quarters/rows/totals, commit the
 JSON, and retain only the validation and format notes. Do not build or maintain a
 shared pre-2013 parser. Current amendment processing is documented in `CLAUDE.md`.
 
+### 10-2. Holdings filed by another manager — 13F-NT (2026-12-20)
+
+From Q3 2026 Oaktree files a **13F-NT** instead of a 13F-HR: Brookfield Corp
+(028-14349), Russell and Hartree report its holdings. The owner chose to follow
+Brookfield ("브룩필드 따라가기"). Generic mechanism, configured per investor:
+
+```
+investors.json  "reported_by": [{cik, filing_name, file_number, from, managers}]
+                managers = OUR 13F file numbers inside the reporter's combination report
+registry.py     Reporter dataclass; validation (10-digit CIK, not our own or a
+                predecessor, quarter-end `from` >= since, distinct file numbers,
+                increasing `from`)
+fetch_13f.py    reporter's 13F-HR/A for periods >= from that we did NOT file
+                ourselves; rows kept by <otherManager> sequence -> file number
+                (summaryPage/otherManagers2Info). Never read
+                coverPage/otherManagersInfo as ours: it lists managers that report
+                FOR the filer.
+watch_13f.py    own 13F-NT + the reporter's 13F-HR/A (same period rule)
+```
+
+Rules the tests pin (`scripts/tests/test_reported_by.py`, verbatim fixtures from
+Probe Titans run 50602987434):
+- Cover totals/lines are checked against the **whole** table; our subset is not
+  compared with them. A whole-table mismatch is recorded under `via`.
+- No rows of ours (or our file numbers missing from the cover) -> the quarter is
+  not saved and the run fails. An empty quarter would read as "sold everything".
+- Amendments are merged only for our rows. A RESTATEMENT with none of our rows is
+  rejected. A NEW HOLDINGS amendment with none of ours is merged quietly (no
+  alert); Brookfield amends often. An amendment to a quarter first saved in the
+  same run is not announced.
+- A quarter we filed ourselves always wins over the reporter.
+- 13F-NT covers are recorded in `notices` (fetched once). An alert is written
+  (`notice-alert.txt`) only when no reporter is configured for that period AND the
+  notice is later than the newest saved quarter; older notices only leave a gap,
+  which the screen already explains.
+- Saved quarter: `filer_cik` = reporter CIK, `via` = {cik, name, file_number,
+  managers, seqs, lines(whole table)}. The overview date line says "reported
+  within <name>'s 13F".
+
+Evidence for `managers = ["028-05050", "028-21340"]` (OCM + Oaktree Fund
+Advisors): Q2 own filing vs Q3 Brookfield subset after the restatement share 42
+issuers; 86.0% of Q2 stock value continues; OCM+OFA share counts sum to Q2's (XP
+3,113,478 vs 3,116,809; SEA 635,923 vs 635,443). Russell (seqs 32/33, 170 rows,
+$0.346B) and Hartree (87 rows) already sat outside Oaktree's own Q2 report, so
+they stay excluded. Garrett Motion and Indivior are in none of the Q3 tables;
+both had been sold down for quarters, so they show as exits.
+
 ---
 
 ## 11. Historical build checklist (current handoff: CLAUDE.md and worklogs)
