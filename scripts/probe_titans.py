@@ -815,6 +815,28 @@ def via_probe(cfg, contact):
     new = [k for k in b if k not in a]
     print(f"    직접에만 {len(gone)}곳 (${sum(a[k]['value'] for k in gone)/1e9:,.3f}B) · "
           f"대신에만 {len(new)}곳 (${sum(b[k]['value'] for k in new)/1e9:,.3f}B)")
+    # 빠진 종목이 정말 판 것인지 — 대신 낸 표의 **다른 순번**이나, 직접 내던 시절부터
+    # 일부를 대신 신고하던 곳(otherManagersInfo)의 표에 옮겨 가 있지 않은지 봅니다.
+    last = plans[-1] if plans else first["base"]
+    places = [("대신 낸 표 전체", last["rows"])]
+    for info in f13.reporting_managers(own["cover"]):
+        cik = (info.get("cik") or "").zfill(10)
+        if not cik.strip("0"):
+            continue
+        f13.CIK = cik
+        fl, _ = f13.list_filings(contact)
+        pick = [f for f in fl if f["period"] == cfg["from"]] or fl[-1:]
+        if not pick:
+            print(f"    {info.get('name')}: 13F-HR 없음")
+            continue
+        d = via_doc(f"{info.get('name')} {pick[0]['period']}", cik, pick[0], contact, managers)
+        if d:
+            places.append((info.get("name", cik), d["rows"]))
+    print("\n    직접에만 있던 종목이 다른 곳에 있는지 (발행사 · 직접 주식수 → 찾은 곳: 주식수 · 순번)")
+    for k in sorted(gone, key=lambda k: -a[k]["value"]):
+        hits = [f"{where}: {r['shares']:,} · 순번 {r['manager'] or '빈칸'}" for where, rs in places
+                for r in rs if r["cusip"][:6] == k and is_share(r)]
+        print(f"      {a[k]['name'][:30]:<30} {a[k]['shares']:>14,} → " + (" / ".join(hits) or "어디에도 없음"))
     for c in cols:
         if c == min(cols):
             continue
