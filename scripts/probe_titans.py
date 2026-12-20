@@ -54,6 +54,7 @@ from datetime import date, datetime, timezone
 from urllib.parse import quote
 
 import fetch_13f as f13
+from titans.registry import is_share
 from titans.sec import get
 
 OUT_DIR = "titans-probe"
@@ -100,6 +101,18 @@ CANDIDATES = [
     {"slug": "brookfield",  "who": "Brookfield (Oaktree)", "style": "distressed",
      "ciks": ["0001001085"], "search": "Brookfield Corp"},
 ]
+# 다른 운용사가 대신 낸 공시에서 한 투자자의 몫만 골라 이어 붙일 수 있는지 잽니다.
+# `--only oaktree-via` 로 고릅니다(2026-12-20, 사용자 결정 — 브룩필드 공시 따라가기).
+#   own        그 투자자가 직접 내던 번호 — 마지막 13F-HR 과 13F-NT 를 읽습니다
+#   reporter   대신 낸 곳 — 그 13F 에서 `managers` 파일번호가 붙은 줄만 고릅니다
+#   from       대신 내기 시작한 분기
+VIA = [
+    {"slug": "oaktree-via", "who": "Oaktree inside Brookfield",
+     "own": "0000949509", "reporter": "0001001085", "from": "2026-09-30",
+     "managers": {"028-05050": "Oaktree Capital Management", "028-21340": "Oaktree Fund Advisors"},
+     "search": ["Oaktree Fund Advisors", "Oaktree Capital Holdings"]},
+]
+
 # 13F 를 내는지조차 모르는 이름 — 검색만 합니다.
 SEARCH_ONLY = [
     {"who": "William O'Neil", "search": "O'Neil"},
@@ -573,6 +586,264 @@ def overlap(cand, old, new, first_after, contact, report):
                          "next_period": first_after["period"]}
 
 
+def raw_blocks(body, tag):
+    """XML 원문에서 한 이름의 칸을 **글자 그대로** 꺼냅니다 — 검사에 그대로 옮겨 쓰려고
+    (짐작한 모양으로 짠 검사는 짐작을 검사할 뿐입니다 — CLAUDE.md 9-3 ASML)."""
+    t = tag.encode()
+    pat = rb"<(?:\w+:)?" + t + rb"[\s>].*?</(?:\w+:)?" + t + rb">"
+    return [m.group(0).decode("utf-8", "replace") for m in re.finditer(pat, body or b"", re.S)]
+
+
+def cover_text(cover, name):
+    root = f13._cover_root(cover)
+    if root is None:
+        return ""
+    for el in root.iter():
+        if f13.local(el.tag) == name and (el.text or "").strip():
+            return el.text.strip()
+    return ""
+
+
+def forms_of(cik, contact, n=8):
+    """그 번호의 최근 13F 계열 제출 몇 건과 회사 이름."""
+    raw = get(f"https://data.sec.gov/submissions/CIK{cik}.json", contact)
+    if not raw:
+        return None, []
+    sub = json.loads(raw)
+    rec = (sub.get("filings") or {}).get("recent") or {}
+    rows = [(fm, rd, fd, acc) for fm, rd, fd, acc in zip(
+        rec.get("form", []), rec.get("reportDate", []), rec.get("filingDate", []),
+        rec.get("accessionNumber", [])) if fm.startswith("13F")]
+    return sub.get("name", "?"), rows[:n]
+
+
+def via_doc(label, cik, filing, contact, managers):
+    """대신 낸 공시 한 건 — 표지가 누구를 함께 실었는지, 우리 투자자 몫이 몇 줄인지."""
+    f13.CIK = cik
+    xml, cover = f13.filing_docs(filing["accession"], contact)
+    if xml is f13.NO_XML or not xml:
+        print(f"    {label}: 원문을 받지 못했습니다 ({filing['accession']})")
+        return None
+    rows = f13.rows_of(xml)
+    scale = f13.date_scale(filing["filed"])
+    ctot, cent = f13.cover_totals(cover)
+    full = sum(r["value"] for r in rows)
+    am = f13.amend_info(cover)
+    inc = f13.included_managers(cover)
+    rep = f13.reporting_managers(cover)
+    kept, seqs = f13.kept_rows(rows, cover, managers)
+    who = {s: inc[s].get("file_number", "?") for s in seqs}
+    for r in kept:
+        r["_who"] = ",".join(sorted({who[s] for s in f13.seq_tags(r["manager"]) if s in who}))
+    print(f"\n    [{label}] 접수 {filing['accession']} · 분기 {filing['period']} · 제출 {filing['filed']}")
+    print(f"      표지: 보고 종류 {cover_text(cover, 'reportType') or '?'} · 자기 파일번호 "
+          f"{f13.own_file_number(cover) or '?'} · isAmendment {cover_text(cover, 'isAmendment') or '-'}"
+          f" · 정정 종류 {am['type'] or '-'} · 정정 차례 {am['no'] if am['no'] is not None else '-'}")
+    same = "✓" if ctot and abs(full - ctot) <= 0.005 * ctot and cent == len(rows) else "※ 다름"
+    print(f"      표지 총액 {ctot*scale/1e9 if ctot else 0:,.3f}B · 줄 {cent}  /  표 합계 "
+          f"{full*scale/1e9:,.3f}B · 줄 {len(rows)}  {same}")
+    print(f"      함께 실린 운용사(otherManagers2Info) {len(inc)}곳 — 우리 파일번호에 맞는 순번 {seqs or '없음'}")
+    for s, info in sorted(inc.items(), key=lambda kv: int(kv[0])):
+        mark = "  ← 우리" if s in seqs else ""
+        print(f"        순번 {s}: {info.get('file_number', '?')} · {info.get('name', '?')}"
+              + (f" · cik {info['cik']}" if info.get("cik") else "") + mark)
+    print(f"      대신 신고한 곳(otherManagersInfo) {len(rep)}곳")
+    for info in rep:
+        print(f"        {info.get('file_number', '?')} · {info.get('name', '?')}"
+              + (f" · cik {info['cik']}" if info.get("cik") else ""))
+    tags = {}
+    for r in rows:
+        tags[r["manager"]] = tags.get(r["manager"], 0) + 1
+    print("      표의 순번 칸(원문 그대로): " + " · ".join(
+        f"{k!r} {v}줄" for k, v in sorted(tags.items(), key=lambda kv: -kv[1])))
+    by = {}
+    for r in kept:
+        slot = by.setdefault(r["_who"], [0, 0])
+        slot[0] += 1
+        slot[1] += r["value"]
+    print(f"      우리 몫: {len(kept)}줄 · ${sum(r['value'] for r in kept)*scale/1e9:,.3f}B · "
+          + " · ".join(f"{k}: {n}줄 ${v*scale/1e9:,.3f}B" for k, (n, v) in sorted(by.items())))
+    return {"rows": rows, "kept": kept, "seqs": seqs, "scale": scale, "amend": am,
+            "cover": cover, "xml": xml, "filing": filing}
+
+
+def issuer_view(rows, scale):
+    """화면과 같은 범위(주식 · 옵션·원금·워런트 아님)를 발행사(CUSIP 앞 6자리)로 묶습니다."""
+    agg = {}
+    for h in f13.fold(rows, scale):
+        if not is_share(h):
+            continue
+        a = agg.setdefault(h["cusip"][:6], {"name": h["name"], "shares": 0, "value": 0})
+        a["shares"] += h["shares"]
+        a["value"] += h["value"]
+    return agg
+
+
+def side_totals(rows, scale):
+    held = f13.fold(rows, scale)
+    opt = sum(h["value"] for h in held if h.get("putCall"))
+    prn = sum(h["value"] for h in held if h.get("type", "SH") == "PRN")
+    stock = sum(a["value"] for a in issuer_view(rows, scale).values())
+    return stock, opt, prn
+
+
+def via_probe(cfg, contact):
+    """직접 내던 마지막 분기와 대신 낸 첫 분기의 우리 몫이 이어지는지 — 그리고 원문 모양."""
+    print(f"\n━━ {cfg['who']}  ({cfg['slug']}) ━━")
+    managers = list(cfg["managers"])
+    report = {"slug": cfg["slug"]}
+
+    # 1) 직접 내던 번호: 마지막 13F-HR 과 그 뒤의 13F-NT.
+    f13.CIK = cfg["own"]
+    own_f, _ = f13.list_filings(contact)
+    if not own_f:
+        print("  직접 내던 번호의 제출 목록을 받지 못했습니다")
+        return None
+    last_own = own_f[-1]
+    own = via_doc("직접 낸 마지막 13F-HR", cfg["own"], last_own, contact, managers)
+    if own:
+        tags = {r["manager"] for r in own["rows"]}
+        print(f"      (직접 낸 공시라 모든 줄이 우리 몫 — 순번 칸 {sorted(tags)})")
+    name, rows = forms_of(cfg["own"], contact)
+    print(f"\n    직접 내던 번호 {cfg['own']} {name} · 최근 13F 계열: "
+          + " · ".join(f"{fm} {rd}→{fd}" for fm, rd, fd, _ in rows))
+    for fm, rd, fd, acc in rows:
+        if fm != "13F-NT" or rd < cfg["from"]:
+            continue
+        url = f"https://www.sec.gov/Archives/edgar/data/{int(cfg['own'])}/{acc.replace('-', '')}/primary_doc.xml"
+        body = get(url, contact)
+        save(f"via/{cfg['own']}-{acc}-nt.xml", body or b"")
+        print(f"\n    [13F-NT] {acc} · 분기 {rd} · 제출 {fd} · 보고 종류 "
+              f"{cover_text(body, 'reportType') or '?'} · 자기 파일번호 {f13.own_file_number(body) or '?'}")
+        for info in f13.reporting_managers(body):
+            print(f"      대신 신고: {info.get('file_number', '?')} · {info.get('name', '?')}"
+                  + (f" · cik {info['cik']}" if info.get("cik") else ""))
+        print("      ── 표지 원문(앞 4,000자) ──")
+        print((body or b"").decode("utf-8", "replace")[:4000])
+
+    # 2) 대신 낸 곳: 시작 분기 앞 한 분기부터의 13F-HR 과 정정.
+    f13.CIK = cfg["reporter"]
+    rep_f, rep_a = f13.list_filings(contact)
+    start = sorted({f["period"] for f in rep_f if f["period"] < cfg["from"]})[-1:] or [cfg["from"]]
+    rep_f = [f for f in rep_f if f["period"] >= start[0]]
+    rep_a = [f for f in rep_a if f["period"] >= start[0]]
+    print(f"\n    대신 낸 곳 {cfg['reporter']} · {start[0]} 이후 13F-HR {len(rep_f)}건 · 정정 {len(rep_a)}건")
+    for f in rep_f + rep_a:
+        print(f"      {f['period']} 제출 {f['filed']} {f['accession']}"
+              + ("  (정정)" if f in rep_a else ""))
+    docs = {}
+    for f in rep_f:
+        d = via_doc(f"대신 낸 13F-HR {f['period']}", cfg["reporter"], f, contact, managers)
+        if d:
+            docs.setdefault(f["period"], {"base": d, "amends": []})
+    for f in rep_a:
+        d = via_doc(f"대신 낸 정정 {f['period']}", cfg["reporter"], f, contact, managers)
+        if d and f["period"] in docs:
+            docs[f["period"]]["amends"].append(d)
+
+    # 3) 원문 조각 — 검사에 글자 그대로 옮겨 쓸 것.
+    first = docs.get(cfg["from"])
+    if first:
+        b = first["base"]
+        print("\n    ── 원문 조각: 대신 낸 첫 분기 표지의 우리 순번 칸 ──")
+        for blk in raw_blocks(b["cover"], "otherManager2"):
+            if any(f">{s}<" in blk.replace(" ", "") for s in b["seqs"]):
+                print(blk)
+        print("    ── 원문 조각: 같은 표지의 otherManagersInfo ──")
+        for blk in raw_blocks(b["cover"], "otherManagersInfo")[:1]:
+            print(blk)
+        print("    ── 원문 조각: 표의 첫머리 300자 ──")
+        print(b["xml"][:300].decode("utf-8", "replace"))
+        for s in b["seqs"]:
+            for blk in raw_blocks(b["xml"], "infoTable"):
+                if f13.seq_tags(re.search(r"otherManager>([^<]*)<", blk).group(1)
+                                if re.search(r"otherManager>([^<]*)<", blk) else "") == {s}:
+                    print(f"    ── 원문 조각: 순번 {s} 이 붙은 첫 줄 ──")
+                    print(blk)
+                    break
+        for d in first["amends"]:
+            print(f"    ── 원문 조각: 정정 {d['filing']['accession']} 의 amendmentInfo ──")
+            for blk in raw_blocks(d["cover"], "amendmentInfo")[:1]:
+                print(blk)
+
+    # 4) 이어짐 — 직접 낸 마지막 분기 ↔ 대신 낸 첫 분기의 우리 몫(정정까지 적용).
+    if not own or not first:
+        print("\n  이어짐 확인: 양쪽 원문을 다 받지 못했습니다")
+        return report
+    rows3 = list(first["base"]["kept"])
+    plans = sorted(first["amends"], key=lambda d: (d["amend"]["no"] is None, d["amend"]["no"] or 0))
+    for d in plans:
+        kind = d["amend"]["type"]
+        if kind == f13.AMEND_RESTATE:
+            rows3 = list(d["kept"])
+        elif kind == f13.AMEND_NEW:
+            rows3 = rows3 + list(d["kept"])
+        print(f"    정정 적용: {d['filing']['accession']} {kind} → 우리 몫 {len(rows3)}줄")
+    scale2, scale3 = own["scale"], first["base"]["scale"]
+    a = issuer_view(own["rows"], scale2)
+    split = {}
+    for r in rows3:
+        split.setdefault(r["_who"], []).append(r)
+    views = {k: issuer_view(v, scale3) for k, v in split.items()}
+    b = issuer_view(rows3, scale3)
+    s2, o2, p2 = side_totals(own["rows"], scale2)
+    s3, o3, p3 = side_totals(rows3, scale3)
+    print(f"\n  ── 이어짐 확인: {last_own['period']}(직접) ↔ {cfg['from']}(대신, 우리 몫) ──")
+    print(f"    직접 {last_own['period']}: 줄 {len(own['rows'])} · 주식 발행사 {len(a)} · 주식 ${s2/1e9:,.3f}B"
+          f" · 옵션 ${o2/1e9:,.3f}B · 원금 ${p2/1e9:,.3f}B")
+    print(f"    대신 {cfg['from']}: 줄 {len(rows3)} · 주식 발행사 {len(b)} · 주식 ${s3/1e9:,.3f}B"
+          f" · 옵션 ${o3/1e9:,.3f}B · 원금 ${p3/1e9:,.3f}B")
+    for k, v in sorted(views.items()):
+        print(f"      그중 {k or '?'}: 주식 발행사 {len(v)} · 주식 ${sum(x['value'] for x in v.values())/1e9:,.3f}B")
+    for label, view in [("전체", b), *sorted(views.items())]:
+        both = set(a) & set(view)
+        kept_old = sum(a[k]["value"] for k in both) / max(1, sum(x["value"] for x in a.values()))
+        kept_new = sum(view[k]["value"] for k in both) / max(1, sum(x["value"] for x in view.values()))
+        print(f"    [{label}] 두 분기에 다 있는 발행사 {len(both)} · 직접 금액 중 이어진 몫 {pct(kept_old)}"
+              f" · 대신 금액 중 직접에도 있던 몫 {pct(kept_new)}")
+    print("\n    발행사별 주식 수 (금액 큰 순 40) — 직접 / 대신(파일번호별)")
+    keys = sorted(set(a) | set(b), key=lambda k: -max(a.get(k, {}).get("value", 0), b.get(k, {}).get("value", 0)))
+    cols = sorted(views)
+    print("      " + f"{'발행사':<30}{'직접 주식수':>16}" + "".join(f"{c:>16}" for c in cols)
+          + f"{'직접 $M':>10}{'대신 $M':>10}")
+    for k in keys[:40]:
+        nm = (a.get(k) or b.get(k))["name"][:29]
+        print("      " + f"{nm:<30}{a.get(k, {}).get('shares', 0):>16,}"
+              + "".join(f"{views[c].get(k, {}).get('shares', 0):>16,}" for c in cols)
+              + f"{a.get(k, {}).get('value', 0)/1e6:>10,.1f}{b.get(k, {}).get('value', 0)/1e6:>10,.1f}")
+    gone = [k for k in a if k not in b]
+    new = [k for k in b if k not in a]
+    print(f"    직접에만 {len(gone)}곳 (${sum(a[k]['value'] for k in gone)/1e9:,.3f}B) · "
+          f"대신에만 {len(new)}곳 (${sum(b[k]['value'] for k in new)/1e9:,.3f}B)")
+    for c in cols:
+        if c == min(cols):
+            continue
+        print(f"\n    {c} 줄 전부 (원문 그대로의 값)")
+        for r in split[c]:
+            print(f"      {r['name'][:30]:<30} {r['class'][:14]:<14} {r['cusip']} {r['type'] or '-':<3}"
+                  f" {r['putCall'] or '-':<4} {r['shares']:>14,} ${r['value']/1e6:>9,.2f}M · 순번 {r['manager']}")
+
+    # 5) 함께 실린 다른 오크트리 법인이 따로 13F 를 내는지.
+    for term in cfg.get("search", []):
+        found = search_names(term, contact)
+        print(f"\n    이름 검색 '{term}' (13F-HR 을 낸 곳) → "
+              + ("받지 못함" if not found else f"{len(found['hits'])}곳"))
+        for cik, nm in (found or {}).get("hits", [])[:6]:
+            _, rows = forms_of(cik, contact)
+            print(f"      {cik} {nm} · " + (" · ".join(f"{fm} {rd}→{fd}" for fm, rd, fd, _ in rows) or "13F 없음"))
+
+    # 6) 대신 낸 곳의 정정이 얼마나 잦고 어떤 종류인지 — 알림이 얼마나 울릴지.
+    f13.CIK = cfg["reporter"]
+    _, all_a = f13.list_filings(contact)
+    print(f"\n    대신 낸 곳의 최근 정정 8건 (전체 {len(all_a)}건)")
+    for f in all_a[-8:]:
+        xml, cover = f13.filing_docs(f["accession"], contact)
+        am = f13.amend_info(cover)
+        n = len(f13.rows_of(xml)) if xml and xml is not f13.NO_XML else 0
+        print(f"      {f['period']} 제출 {f['filed']} · {am['type'] or '?'} No.{am['no']} · 줄 {n}")
+    return report
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--depth", type=int, default=8, help="후보마다 최근 몇 분기")
@@ -595,6 +866,10 @@ def main():
         rep = probe_one(c, contact, args.depth)
         got += sum(1 for x in rep["ciks"] if x.get("quarters"))
         reports.append(rep)
+    # 대신 낸 공시 정찰은 이름을 콕 집었을 때만 돕니다(전체 정찰에 섞으면 길어집니다).
+    for v in VIA:
+        if v["slug"] in only:
+            got += 1 if via_probe(v, contact) is not None else 0
 
     print("\n━━ 이름만 검색 ━━")
     extra = []

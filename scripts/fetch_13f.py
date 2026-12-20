@@ -97,6 +97,9 @@ def rows_of(xml: bytes) -> list[dict]:
             "shares": num(f.get("sshPrnamt")),
             "type": f.get("sshPrnamtType", ""),     # SH(주식) / PRN(원금)
             "putCall": f.get("putCall", ""),        # 없는 분기가 대부분
+            # 함께 실린 운용사 순번("7", "1,2") — 다른 곳이 대신 낸 공시에서
+            # 투자자 몫만 고를 때 씁니다(`kept_rows`). 묶을 때(fold)는 버립니다.
+            "manager": f.get("otherManager", ""),
         })
     return out
 
@@ -336,6 +339,117 @@ def cover_totals(xml: bytes | None) -> tuple[int | None, int | None]:
         elif t == "tableEntryTotal":
             ent = num(el.text)
     return tot, ent
+
+
+# ── 다른 운용사가 대신 낸 공시에서 투자자 몫만 고르기 ──────────────────
+#
+# 오크트리는 2026년 3분기부터 13F 를 직접 내지 않고 13F-NT("내 보유는 다른
+# 운용사가 신고한다")를 냈습니다. 그 몫은 모회사 브룩필드의 13F 에 실립니다.
+# 브룩필드 공시는 여러 운용사를 합친 COMBINATION REPORT 이고, 표의 줄마다
+# `otherManager` 칸에 **함께 실린 운용사의 순번**이 붙습니다. 순번이 누구인지는
+# 표지의 `otherManagers2Info/otherManager2` 가 적습니다(정찰 2026-12-19).
+#
+#   표지   otherManager2 · sequenceNumber 7 · form13FFileNumber 028-05050 · Oaktree Capital Management
+#   표     <otherManager>7</otherManager>
+#
+# **순번은 공시마다 바뀔 수 있으므로 파일번호(028-…)로 찾습니다.** 같은 표지의
+# `otherManagersInfo` 는 반대 방향("이 운용사 몫을 대신 신고한 곳")이라 섞지 않습니다.
+
+def file_key(value) -> tuple:
+    """13F 파일번호를 비교할 열쇠 — '028-05050' 과 '28-5050' 을 같게 봅니다."""
+    return tuple(int(x) for x in re.findall(r"\d+", str(value or "")))
+
+
+def seq_tags(value) -> set[str]:
+    """표의 `otherManager` 칸("7", "1,2", "01") → 순번 집합 {"7"} / {"1", "2"}."""
+    return {str(int(x)) for x in re.findall(r"\d+", str(value or ""))}
+
+
+def _manager_fields(el) -> dict:
+    out = {}
+    for kid in el.iter():
+        if kid is el or len(kid):
+            continue
+        text = (kid.text or "").strip()
+        tag = local(kid.tag)
+        if not text:
+            continue
+        if tag == "form13FFileNumber":
+            out["file_number"] = text
+        elif tag in ("name", "cik", "sequenceNumber"):
+            out.setdefault(tag, text)
+    return out
+
+
+def _cover_root(cover):
+    if not cover:
+        return None
+    try:
+        return ET.fromstring(cover)
+    except ET.ParseError:
+        return None
+
+
+def included_managers(cover: bytes | None) -> dict[str, dict]:
+    """표지의 '함께 실린 운용사' — 순번 → {file_number, name[, cik]}."""
+    root = _cover_root(cover)
+    out: dict[str, dict] = {}
+    if root is None:
+        return out
+    for el in root.iter():
+        if local(el.tag) != "otherManager2":
+            continue
+        info = _manager_fields(el)
+        seq = seq_tags(info.pop("sequenceNumber", ""))
+        if len(seq) == 1:
+            out[seq.pop()] = info
+    return out
+
+
+def reporting_managers(cover: bytes | None) -> list[dict]:
+    """표지의 '이 운용사 몫을 대신 신고한 곳'(otherManagersInfo) — 13F-NT 가 적는 목록."""
+    root = _cover_root(cover)
+    out = []
+    if root is None:
+        return out
+    for el in root.iter():
+        if local(el.tag) != "otherManagersInfo":
+            continue
+        for kid in el:
+            if local(kid.tag) == "otherManager":
+                info = _manager_fields(kid)
+                if info:
+                    out.append(info)
+    return out
+
+
+def own_file_number(cover: bytes | None) -> str:
+    """표지가 밝힌 이 공시를 낸 운용사 자신의 13F 파일번호(coverPage 바로 아래)."""
+    root = _cover_root(cover)
+    if root is None:
+        return ""
+    for el in root.iter():
+        if local(el.tag) != "coverPage":
+            continue
+        for kid in el:
+            if local(kid.tag) == "form13FFileNumber" and (kid.text or "").strip():
+                return kid.text.strip()
+    return ""
+
+
+def kept_rows(rows: list[dict], cover: bytes | None, file_numbers) -> tuple[list[dict], list[str]]:
+    """다른 운용사가 낸 표에서 **우리 투자자의 파일번호가 붙은 줄만** 남깁니다.
+
+    한 줄에 순번이 여럿이면("1,2") 그중 하나만 맞아도 우리 몫입니다 — 오크트리가
+    직접 내던 시절에도 모든 줄이 모회사와 함께 적혀 있었습니다("1,2", 2026-06-30).
+    돌려주는 것은 (남긴 줄, 맞은 순번)이고, 순번을 못 찾으면 빈 목록입니다."""
+    want = {file_key(x) for x in file_numbers}
+    seqs = sorted((s for s, info in included_managers(cover).items()
+                   if file_key(info.get("file_number")) in want), key=int)
+    if not seqs:
+        return [], []
+    keep = set(seqs)
+    return [r for r in rows if seq_tags(r.get("manager")) & keep], seqs
 
 
 # ── 정정 공시(13F-HR/A) 병합 ────────────────────────────────────────
