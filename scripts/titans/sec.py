@@ -53,12 +53,12 @@ def form_rows(block, forms=("13F-HR", "13F-HR/A")):
     return result
 
 
-def recent_filings(cik, contact, getter=get):
+def recent_filings(cik, contact, getter=get, forms=("13F-HR", "13F-HR/A")):
     body = getter(f"https://data.sec.gov/submissions/CIK{cik}.json", contact)
     if not body:
         raise RuntimeError("SEC 제출 목록을 받지 못했습니다")
     payload = json.loads(body)
-    rows = form_rows(((payload.get("filings") or {}).get("recent") or {}))
+    rows = form_rows(((payload.get("filings") or {}).get("recent") or {}), forms)
     if not rows:
         raise RuntimeError("SEC 최신 제출 목록에 13F가 없습니다")
     return rows

@@ -7,6 +7,22 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "data/titans/investors.json"
 
+FILE_NUMBER = re.compile(r"\d{2,3}-\d{4,6}")
+QUARTER_END = re.compile(r"\d{4}-(?:03-31|06-30|09-30|12-31)")
+
+
+@dataclass(frozen=True)
+class Reporter:
+    """투자자 대신 13F 를 내는 다른 운용사(오크트리 → 브룩필드, 2026년 3분기부터).
+
+    `start` 분기부터 그 투자자가 자기 번호로 13F-HR 을 내지 않은 분기는 이 운용사의
+    13F 에서 `managers` 파일번호가 붙은 줄만 골라 씁니다(CLAUDE.md 9-3 오크트리)."""
+    cik: str
+    filing_name: str
+    file_number: str    # 대신 낸 운용사 자신의 13F 파일번호 — 13F-NT 가 이 번호를 적습니다
+    start: str          # 대신 내기 시작한 분기말(investors.json 의 "from")
+    managers: tuple     # 그 공시에서 우리 투자자 몫에 붙는 파일번호들
+
 
 @dataclass(frozen=True)
 class Investor:
@@ -25,10 +41,45 @@ class Investor:
     # 2025~2026년 1분기에 자기 몫 하워드 휴즈만 따로 냈고 펀드 몫은 예전 번호가
     # 냈다 — 서로 다른 주머니라 더해야 한다(정찰 6차, CLAUDE.md 9-3).
     merge_overlap: tuple = ()
+    # 대신 13F 를 내는 운용사들(Reporter) — 시작 분기 순서.
+    reported_by: tuple = ()
 
     @property
     def output(self):
         return ROOT / f"data/titans/{self.slug}.json"
+
+    def reporter_for(self, period):
+        """그 분기를 대신 내는 운용사(없으면 None) — 시작 분기가 그 분기 이하인 마지막 것."""
+        found = None
+        for rep in self.reported_by or ():
+            if rep.start <= period:
+                found = rep
+        return found
+
+
+def _reporters(row, inv, own_ciks):
+    """investors.json 의 reported_by 를 검사해 Reporter 튜플로 바꿉니다."""
+    out = []
+    for o in row.get("reported_by") or ():
+        cik = str(o.get("cik") or "")
+        name = str(o.get("filing_name") or "")
+        number = str(o.get("file_number") or "")
+        start = str(o.get("from") or "")
+        managers = o.get("managers")
+        if not re.fullmatch(r"\d{10}", cik) or cik in own_ciks or not name:
+            raise ValueError(f"{inv.slug}: invalid reporter {cik!r}")
+        if not FILE_NUMBER.fullmatch(number):
+            raise ValueError(f"{inv.slug}: reporter file number must look like 028-12345")
+        if not QUARTER_END.fullmatch(start) or int(start[:4]) < inv.since:
+            raise ValueError(f"{inv.slug}: reporter 'from' must be a quarter end after since")
+        if (not isinstance(managers, list) or not managers
+                or len(set(managers)) != len(managers)
+                or not all(isinstance(m, str) and FILE_NUMBER.fullmatch(m) for m in managers)):
+            raise ValueError(f"{inv.slug}: reporter managers must be distinct file numbers")
+        out.append(Reporter(cik, name, number, start, tuple(managers)))
+    if [r.start for r in out] != sorted({r.start for r in out}):
+        raise ValueError(f"{inv.slug}: reporters must start in distinct, increasing quarters")
+    return tuple(out)
 
 
 def load(path=REGISTRY):
@@ -57,9 +108,13 @@ def load(path=REGISTRY):
         for o in (row.get("predecessors") or ()):
             if "merge" in o and not isinstance(o["merge"], bool):
                 raise ValueError(f"{inv.slug}: predecessor merge must be true/false")
-        inv = Investor(**{**row, "predecessors": pairs, "merge_overlap": merge})
+        inv = Investor(**{**row, "predecessors": pairs, "merge_overlap": merge,
+                          "reported_by": ()})
         if not 1994 <= inv.since <= 2100:
             raise ValueError(f"{inv.slug}: invalid first year")
+        # 대신 낸 곳은 다른 투자자 것이 아니라 공시를 빌려 오는 곳이라 seen_ciks 에 넣지 않습니다.
+        inv = Investor(**{**row, "predecessors": pairs, "merge_overlap": merge,
+                          "reported_by": _reporters(row, inv, {inv.cik, *(c for c, _ in pairs)})})
         seen_slugs.add(inv.slug)
         seen_ciks.add(inv.cik)
         if inv.active:

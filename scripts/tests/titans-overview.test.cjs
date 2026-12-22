@@ -102,6 +102,24 @@ test('untrusted names are escaped in both languages and bad or duplicate periods
   assert.throws(()=>overview.summarize(book([q('2026-06-31',[])])),/Invalid/);
   assert.throws(()=>overview.summarize(book([q('2026-06-30',[holding('123456100',-1)])])),/Invalid/);
 });
+/* From Q3 2026 Oaktree's holdings come out of Brookfield's combination 13F (the
+   quarter carries `via`). The date line says so; it follows the latest quarter only,
+   and the filer name is data, so it is escaped like every other name. */
+test('a quarter taken from another manager\'s 13F says so on the date line, and only that quarter',()=>{
+  const via={cik:'0001001085',name:'Parent Corp',file_number:'028-14349',managers:['028-05050'],seqs:['7']};
+  const latest=book([q('2026-06-30',[holding()]),{...q('2026-09-30',[holding()]),filed:'2026-11-17',via}]);
+  const html=overview.content(latest,investor);
+  assert.match(html,/2026\.11\.17 공시 · Parent Corp 13F 에 함께 실린 몫/);
+  assert.match(html,/Filed 2026-11-17 · reported within Parent Corp&#39;s 13F/);
+  assert.equal(overview.summarize(latest).via,'Parent Corp');
+  const earlier=book([{...q('2026-06-30',[holding()]),via},q('2026-09-30',[holding()])]);
+  assert.doesNotMatch(overview.content(earlier,investor),/Parent Corp|함께 실린|reported within/);
+  const own=book([q('2026-09-30',[holding()])]);
+  assert.equal(overview.summarize(own).via,'');
+  const hostile=book([{...q('2026-09-30',[holding()]),via:{...via,name:'<b>Bad</b>'}}]);
+  const bad=overview.content(hostile,investor);
+  assert.ok(bad.includes('&lt;b&gt;Bad&lt;/b&gt;'));assert.ok(!bad.includes('<b>Bad'));
+});
 /* Warrants and rights are filed as SH rows under the issuer's own CUSIP prefix. They
    were added to the common stock's shares and value (Oaktree Q2 2026: 4,666,667
    Alvotech warrants turned 97,982 shares into 4,764,649). The class strings below are

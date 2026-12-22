@@ -48,7 +48,16 @@
         "ko": "오크트리 캐피털"
       },
       "since": 2013,
-      "active": true
+      "active": true,
+      "reported_by": [
+        {
+          "cik": "0001001085",
+          "filing_name": "Brookfield Corp",
+          "file_number": "028-14349",
+          "from": "2026-09-30",
+          "managers": ["028-05050", "028-21340"]
+        }
+      ]
     },
     {
       "slug": "baupost",

@@ -10,6 +10,10 @@ from titans.registry import load
 from titans.sec import recent_filings
 
 ALERT = Path("amend-alert.txt")
+NOTICE_ALERT = Path(fetch_13f.NOTICE_ALERT)
+# 우리 번호는 13F-NT 도 봅니다 — 직접 내던 투자자가 다른 운용사에 신고를 맡기면
+# 그 분기는 13F-HR 목록에서 조용히 사라집니다(오크트리 2026년 3분기).
+OWN_FORMS = ("13F-HR", "13F-HR/A", *fetch_13f.NOTICE_FORMS)
 
 
 def known_accessions(path):
@@ -22,13 +26,37 @@ def known_accessions(path):
     # 없는 날에도 그 투자자의 전체 수집을 매번 다시 겁니다(오크트리 2013-03-31 정정).
     known.update(f["accession"] for f in book.get("skipped_filings", [])
                  if f.get("reason") in ("pre-xml", "original-pre-xml"))
+    # 수집기가 읽어 기록해 둔 13F-NT.
+    known.update(n["accession"] for n in book.get("notices", []) if n.get("accession"))
     return known
 
 
-def changed(investor, rows):
+def reporter_for(investor, period):
+    """그 분기를 대신 내는 운용사 설정(없으면 None)."""
+    found = None
+    for rep in getattr(investor, "reported_by", ()) or ():
+        if rep.start <= period:
+            found = rep
+    return found
+
+
+def changed(investor, rows, reported=()):
+    """새 접수번호 — 우리 번호의 13F·정정·13F-NT, 그리고 대신 내는 운용사의 13F·정정.
+
+    대신 내는 운용사의 공시는 **그 운용사가 맡은 분기 중 우리 번호가 직접 13F-HR 을
+    내지 않은 분기**만 봅니다. 브룩필드는 자기 옛 분기 정정도 자주 내는데, 그것까지
+    새 것으로 세면 평일마다 오크트리 전체 수집을 헛되이 겁니다."""
     known = known_accessions(investor.output)
-    return [row for row in rows if row["period"] >= f"{investor.since}-01-01"
-            and row["accession"] not in known]
+    since = f"{investor.since}-01-01"
+    new = [row for row in rows if row["period"] >= since and row["accession"] not in known]
+    ours = {row["period"] for row in rows if row.get("form") == "13F-HR"}
+    for rep, rep_rows in reported:
+        for row in rep_rows:
+            if (row.get("form") in ("13F-HR", "13F-HR/A") and row["period"] >= since
+                    and reporter_for(investor, row["period"]) is rep
+                    and row["period"] not in ours and row["accession"] not in known):
+                new.append(row)
+    return new
 
 
 def main(argv=None):
@@ -41,12 +69,16 @@ def main(argv=None):
         print("받을 수 없습니다: 비밀값 SEC_CONTACT 가 없습니다.")
         return 1
     ALERT.unlink(missing_ok=True)
+    NOTICE_ALERT.unlink(missing_ok=True)
     selected, errors = [], []
     for investor in load():
         try:
-            rows = recent_filings(investor.cik, contact)
-            new = changed(investor, rows)
-            print(f"{investor.slug}: 최신 목록 {len(rows)}건 · 새 접수 {len(new)}건")
+            rows = recent_filings(investor.cik, contact, forms=OWN_FORMS)
+            reported = [(rep, recent_filings(rep.cik, contact))
+                        for rep in getattr(investor, "reported_by", ()) or ()]
+            new = changed(investor, rows, reported)
+            extra = "".join(f" · 대신 내는 {rep.filing_name} {len(r)}건" for rep, r in reported)
+            print(f"{investor.slug}: 최신 목록 {len(rows)}건{extra} · 새 접수 {len(new)}건")
             if args.verify_all or new:
                 selected.append(investor)
                 for row in new:
