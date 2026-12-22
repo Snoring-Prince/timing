@@ -3994,6 +3994,11 @@
   "desc": "",
   "sic": ""
  },
+ "462210": {
+  "cik": "2007691",
+  "desc": "Finance Services",
+  "sic": "6199"
+ },
  "462222": {
   "cik": "874015",
   "desc": "Pharmaceutical Preparations",
@@ -6129,6 +6134,11 @@
   "desc": "Pharmaceutical Preparations",
   "sic": "2834"
  },
+ "747292": {
+  "cik": "1254699",
+  "desc": "Retail-Catalog & Mail-Order Houses",
+  "sic": "5961"
+ },
  "747301": {
   "cik": "1481792",
   "desc": "Commercial Printing",
@@ -6623,6 +6633,11 @@
   "cik": "316709",
   "desc": "Security Brokers, Dealers & Flotation Companies",
   "sic": "6211"
+ },
+ "80880W": {
+  "cik": "1820190",
+  "desc": "Biological Products, (No Diagnostic Substances)",
+  "sic": "2836"
  },
  "811033": {
   "cik": "1853921",
@@ -9094,6 +9109,11 @@
   "desc": "",
   "sic": ""
  },
+ "G4388N": {
+  "cik": "916789",
+  "desc": "Electric Housewares & Fans",
+  "sic": "3634"
+ },
  "G4412G": {
   "cik": "1180262",
   "desc": "Wholesale-Drugs, Proprietaries & Druggists' Sundries",
@@ -10634,6 +10654,6 @@
   "desc": "",
   "sic": ""
  },
- "_asked": "2026-11-17",
+ "_asked": "2026-12-22",
  "_sources": "sec-sic3"
 }
