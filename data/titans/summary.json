@@ -88,23 +88,23 @@
     "ko": "오크트리 캐피털"
    },
    "since": 2013,
-   "period": "2026-06-30",
-   "filed": "2026-08-14",
-   "quarters": 53,
-   "total": 3777160955,
-   "stocks": 48,
+   "period": "2026-09-30",
+   "filed": "2026-11-17",
+   "quarters": 54,
+   "total": 3129507125,
+   "stocks": 51,
    "top": [
     {
-     "name": "Torm PLC",
-     "w": 13.9
-    },
-    {
      "name": "Expand Energy Corp",
-     "w": 12.6
+     "w": 14.1
     },
     {
-     "name": "Garrett Motion Inc",
-     "w": 7.3
+     "name": "Anglogold Ashanti PLC",
+     "w": 9.7
+    },
+    {
+     "name": "Torm PLC",
+     "w": 7.7
     }
    ]
   },
