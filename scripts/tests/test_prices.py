@@ -872,7 +872,9 @@ class StoppedAndSettledTests(unittest.TestCase):
             book = {"quarters": [{"period": "2026-09-30", "holdings": [
                 {"cusip": "77543R102", "name": "Roku Inc", "shares": 1, "value": 1},
                 {"cusip": "8676EP108", "name": "SunOpta", "shares": 1, "value": 1}]}]}
-            inv = type("Inv", (), {"slug": "x", "output": out})()
+            saved, note = Path(tmp)/"ark.json", Path(tmp)/"stopped-alert.txt"
+            saved.write_text("{}")      # 공시책이 있는 투자자 — 없으면 '방금 등록한 투자자' 로 건너뛴다
+            inv = type("Inv", (), {"slug": "x", "output": saved, "name": {"en": "ARK", "ko": "ARK 인베스트"}})()
             got = ({"method": "split-adjusted-close",
                     "series": {"77543R102": {"ticker": "ROKU", "values": self.KEPT, "splits": {}}},
                     "unpriced": {"77543R102": {"ticker": "ROKU", "reason": "price source shows no trade since 2026-11-06"},
@@ -880,9 +882,184 @@ class StoppedAndSettledTests(unittest.TestCase):
             with patch.object(p.registry, "load", return_value=[inv]), \
                     patch.object(p, "books", return_value=[book]), patch.object(p, "OUT", out), \
                     patch.object(p, "PER", folder), patch.object(p, "collect", return_value=got), \
+                    patch.object(p, "STOPPED_ALERT", note), \
                     patch.object(p.sys, "argv", ["fetch_prices.py"]), patch("builtins.print"):
                 with self.assertRaises(SystemExit) as caught:
                     p.main()
+            notice = note.read_text(encoding="utf-8")
         text = str(caught.exception.code)
-        self.assertIn("ROKU: price source shows no trade since 2026-11-06 — 처음 봄, 이 줄은 받아 둔 종가(마지막 2026-11-09)까지 그립니다", text)
-        self.assertIn("STKL: price source does not know STKL — 처음 봄, 이 줄은 분기말 가격으로만 그립니다", text)
+        self.assertEqual(text, "8676EP108 STKL: price source does not know STKL — 처음 봄, 이 줄은 분기말 가격으로만 그립니다")
+        # 같은 날 멈춘 종목이 있어도 오류 글과 섞지 않는다.
+        self.assertIn("Roku Inc (ROKU) — ARK 인베스트 보유", notice)
+        self.assertIn("마지막 거래 2026-11-06", notice)
+        self.assertIn("받아 둔 종가(마지막 2026-11-09)까지", notice)
+        self.assertNotIn("STKL", notice)
+
+
+# 거래가 멈춘 종목의 야후 원문 그대로 — 러너 정찰 47577599993(PSNL) · 50469485369(IRDM·BTAIQ) ·
+# 51023311842(BTAIQ, 사흘 뒤). 마지막 거래 뒤로 일봉이 한두 개만 온다.
+STOPPED_RAW = json.loads((Path(__file__).parent/"fixtures/stopped-listings.json").read_text(encoding="utf-8"))
+
+
+def raw(key):
+    return json.loads(STOPPED_RAW[key])
+
+
+def traded_on(payload, day):
+    at = dt.datetime.combine(dt.date.fromisoformat(day), dt.time(16), p.NY)
+    payload["chart"]["result"][0]["meta"]["regularMarketTime"] = int(at.timestamp())
+    return payload
+
+
+class StoppedNoticeTests(unittest.TestCase):
+    """인수·상장 폐지로 거래가 멈춘 종목은 오류가 아니라 안내 한 번이다(2026-12-26)."""
+    IRDM, BTAIQ = "46269C102", "09075P204"
+    SAVED = {IRDM: {"ticker": "IRDM", "values": [["2026-12-16", 48.46], ["2026-12-17", 48.46]],
+                    "splits": {}, "splitsFrom": "2011-09-22"},
+             BTAIQ: {"ticker": "BTAIQ", "values": [["2026-12-16", .005], ["2026-12-17", .004]],
+                     "splits": {"2025-02-10": "1.0:16.0"}, "splitsFrom": "2011-09-21"}}
+
+    def day(self, old, now, session, replies):
+        """하루치 갱신. AAPL 은 시장의 마지막 거래일(session)까지 종가가 있는 멀쩡한 종목이다."""
+        required = {c: {"name": e["ticker"], "class": "COM"} for c, e in old["series"].items()}
+        asked = []
+        days = [d for d, _ in old["series"]["037833100"]["values"] if d != session] + [session]
+        def request(url, *_):
+            symbol = url.split("/chart/")[1].split("?")[0]
+            asked.append(symbol)
+            return traded_on(bars("AAPL", [(d, 100.0) for d in days]), session) if symbol == "AAPL" else replies[symbol]
+        with patch.object(p, "resolve", return_value={}), patch.object(p, "request", side_effect=request), \
+                patch.object(p.time, "sleep"), patch("builtins.print"):
+            result, errors = p.collect(required, old, now)
+        return result, errors, asked
+
+    def start(self, **more):
+        return {"series": {"037833100": {"ticker": "AAPL", "values": [["2026-12-17", 100.0]], "splits": {},
+                                         "splitsFrom": "2011-09-22"}, **more}}
+
+    def test_a_delisting_is_one_state_from_the_first_saturday_on(self):
+        # 실제로 12-19(토)·22·23·24·25 다섯 번 빨간불이던 자리다. 같은 응답으로 다시 돈다.
+        saturday = {"IRDM": raw("IRDM 2026-12-19"), "BTAIQ": raw("BTAIQ 2026-12-19")}
+        later = {"IRDM": raw("IRDM 2026-12-19"), "BTAIQ": raw("BTAIQ 2026-12-22")}
+        state = self.start(**self.SAVED)
+        for now, session, replies in (((2026, 12, 19, 8), "2026-12-18", saturday), ((2026, 12, 22, 9), "2026-12-21", later),
+                                      ((2026, 12, 23, 8), "2026-12-22", later), ((2026, 12, 24, 8), "2026-12-23", later),
+                                      ((2026, 12, 25, 9), "2026-12-24", later), ((2026, 12, 26, 9), "2026-12-24", later)):
+            with self.subTest(day=now[:3]):
+                state, errors, asked = self.day(state, dt.datetime(*now, tzinfo=p.UTC), session, replies)
+                self.assertEqual(errors, [])
+                self.assertEqual({c: w["reason"] for c, w in state["unpriced"].items()},
+                                 {self.IRDM: "price source shows no trade since 2026-12-16",
+                                  self.BTAIQ: "price source shows no trade since 2026-12-17"})
+                self.assertEqual({c: state["series"][c] for c in self.SAVED}, self.SAVED)   # 받아 둔 종가는 그대로
+                self.assertEqual(sorted(asked), ["AAPL", "BTAIQ", "IRDM"])                  # 전체를 다시 받지 않는다
+                self.assertEqual(state["series"]["037833100"]["values"][-1][0], session)
+
+    def test_bars_filled_in_after_the_last_trade_do_not_hide_the_stop(self):
+        # PSNL: 마지막 거래 11-30, 그런데 12-02~04 바가 같은 값으로 채워져 온다. 바 날짜로 재면
+        # 시장의 마지막 거래일과 같아서 멈춘 줄 모른다.
+        payload = raw("PSNL 2026-12-05")
+        now = dt.datetime(2026, 12, 5, 10, 53, tzinfo=p.UTC)
+        self.assertEqual(p.parse_chart(payload, "PSNL", now)[0][-1], ("2026-12-04", 15.27))
+        self.assertEqual(p.last_trade(payload).isoformat(), "2026-11-30")
+        old = self.start(**{"71535D106": {"ticker": "PSNL", "values": [["2026-12-02", 15.27]], "splits": {}}})
+        old["series"]["037833100"]["values"] = [["2026-12-03", 100.0]]
+        result, errors, _ = self.day(old, now, "2026-12-04", {"PSNL": payload})
+        self.assertEqual(errors, [])
+        self.assertEqual(result["unpriced"]["71535D106"]["reason"], "price source shows no trade since 2026-11-30")
+
+    def test_a_cut_history_of_a_stock_that_still_trades_is_an_error(self):
+        # 2026-10 ET 모양 — 이력은 잘렸는데 거래는 하고 있다. 자료 고장이라 매번 빨간불이다.
+        now = dt.datetime(2026, 10, 10, 8, 38, tzinfo=p.UTC)
+        old = {"series": {"037833100": {"ticker": "AAPL", "values": [["2026-10-08", 100.0]], "splits": {}},
+                          "29273V100": {"ticker": "ET", "values": [["2011-10-03", 8.25], ["2026-10-08", 20.6]], "splits": {}}}}
+        for why, first in (("starts too late", "2026-10-08"), ("unexpectedly few daily prices", "2011-10-03")):
+            with self.subTest(why):
+                def et(day):
+                    cut = traded_on(bars("ET", [(first, 20.6), ("2026-10-09", 20.4)]), day)
+                    cut["chart"]["result"][0]["meta"]["firstTradeDate"] = 1138977000        # 2006-02-03 상장
+                    return {"ET": cut}
+                result, errors, _ = self.day(old, now, "2026-10-09", et("2026-10-09"))
+                self.assertEqual(len(errors), 1)
+                self.assertIn(why, errors[0])
+                self.assertIsNone(result.get("unpriced"))
+                # 같은 응답이라도 시장이 열린 날 하루를 거르고 있으면 멈춘 종목이다.
+                result, errors, _ = self.day(old, now, "2026-10-09", et("2026-10-08"))
+                self.assertEqual(errors, [])
+                self.assertIn("29273V100", result["unpriced"])
+
+    def test_a_stopped_stock_is_priced_again_once_it_trades(self):
+        old = self.start(**{self.BTAIQ: self.SAVED[self.BTAIQ]})
+        old["unpriced"] = {self.BTAIQ: {"ticker": "BTAIQ", "reason": "price source shows no trade since 2026-12-17"}}
+        back = traded_on(bars("BTAIQ", [("2026-12-17", .004), ("2026-12-29", .006)]), "2026-12-29")
+        result, errors, _ = self.day(old, dt.datetime(2026, 12, 30, 9, tzinfo=p.UTC), "2026-12-29", {"BTAIQ": back})
+        self.assertEqual((errors, result.get("unpriced")), ([], None))
+        self.assertEqual(result["series"][self.BTAIQ]["values"][-1], ["2026-12-29", .006])
+
+    def main_with(self, tmp, holdings, unpriced):
+        """main() 만 돌려 (종료 글, 안내문)을 돌려준다. 저장본은 tmp 에 이어진다."""
+        out, note = Path(tmp)/"prices.json", Path(tmp)/"stopped-alert.txt"
+        book = {"quarters": [{"period": "2026-09-30", "holdings": [
+            {"cusip": c, "name": n, "shares": 1, "value": 1} for c, n in holdings]}]}
+        names = ({"en": "Oaktree", "ko": "오크트리 캐피털"}, {"en": "ARK", "ko": "ARK 인베스트"})
+        invs = [type("Inv", (), {"slug": f"i{i}", "output": Path(tmp)/f"i{i}.json", "name": n})() for i, n in enumerate(names)]
+        for inv in invs:
+            inv.output.write_text("{}")
+        series = {c: self.SAVED[c] for c, _ in holdings if c in self.SAVED}
+        got = ({"method": "split-adjusted-close", "series": series, "unpriced": unpriced}, [])
+        with patch.object(p.registry, "load", return_value=invs), patch.object(p, "books", return_value=[book, book]), \
+                patch.object(p, "OUT", out), patch.object(p, "PER", Path(tmp)/"prices"), \
+                patch.object(p, "STOPPED_ALERT", note), patch.object(p, "collect", return_value=got), \
+                patch.object(p.sys, "argv", ["fetch_prices.py"]), patch("builtins.print"):
+            try:
+                p.main()
+                code = None
+            except SystemExit as exc:
+                code = str(exc.code)
+        return code, note.read_text(encoding="utf-8") if note.exists() else None
+
+    def test_a_newly_stopped_stock_is_a_notice_once_and_the_run_stays_green(self):
+        holdings = [(self.BTAIQ, "BIOXCEL THERAPEUTICS INC"), ("123456100", "NEW CO")]
+        state = {self.BTAIQ: {"ticker": "BTAIQ", "reason": "price source shows no trade since 2026-12-17"}}
+        with tempfile.TemporaryDirectory() as tmp:
+            code, notice = self.main_with(tmp, holdings, state)
+            self.assertIsNone(code)
+            self.assertTrue(notice.startswith("고장이 아니고, 하실 일도 없습니다.\n"))
+            self.assertIn("Bioxcel Therapeutics Inc (BTAIQ) — 오크트리 캐피털 · ARK 인베스트 보유", notice)
+            self.assertIn("마지막 거래 2026-12-17.", notice)
+            self.assertIn("받아 둔 종가(마지막 2026-12-17)까지", notice)
+            # 다음 날 — 같은 종목이면 쪽지도 없다(지난 쪽지가 남아 있어도 지운다).
+            self.assertEqual(self.main_with(tmp, holdings, state), (None, None))
+            # 받아 둔 종가가 없는 종목은 화면이 하는 일을 다르게 적는다.
+            state["123456100"] = {"ticker": "NEW", "reason": "price source shows no trade since 2026-12-18"}
+            code, notice = self.main_with(tmp, holdings, state)
+            self.assertIsNone(code)
+            self.assertIn("New Co (NEW)", notice)
+            self.assertIn("분기말 가격으로만", notice)
+            self.assertNotIn("BTAIQ", notice)
+
+    def test_too_many_stopped_at_once_is_an_error_every_day(self):
+        # 시세 쪽이 통째로 낡은 날을 '하실 일 없음' 으로 안심시키면 안 된다.
+        def state(n):
+            return ([(f"{i:09d}", "A CO") for i in range(40)],
+                    {f"{i:09d}": {"ticker": "A", "reason": "price source shows no trade since 2026-12-17"} for i in range(n)})
+        with tempfile.TemporaryDirectory() as tmp:
+            code, notice = self.main_with(tmp, *state(10))
+            self.assertIsNone(code)
+            self.assertIsNotNone(notice)
+        with tempfile.TemporaryDirectory() as tmp:
+            for _ in range(2):          # 저장본에 '알려진 상태' 로 남아도 다음 날 또 울린다
+                code, notice = self.main_with(tmp, *state(11))
+                self.assertEqual(code, "11 of 40 holdings show no recent trade: the price source itself may be stale")
+                self.assertIsNone(notice)
+
+    def test_the_workflow_sends_the_notice_apart_from_errors(self):
+        root = SCRIPT.parent
+        wf = (root/".github/workflows/update-prices.yml").read_text(encoding="utf-8").replace("\r\n", "\n")
+        step = wf[wf.index("- name: 거래가 멈춘 종목이 새로 있으면"):wf.index("- name: 오류가 생기면 텔레그램으로")]
+        self.assertIn(f"if: always() && hashFiles('{p.STOPPED_ALERT.name}') != ''", step)
+        self.assertIn(f"--body-file {p.STOPPED_ALERT.name}", step)
+        self.assertIn('--title "거래가 멈춘 종목 안내 (하실 일 없음)"', step)
+        self.assertNotIn("오류", step.split("run: |")[1].split("# Runs after")[0])
+        self.assertEqual(p.STOPPED_ALERT.parent, root)                    # hashFiles 는 저장소 루트를 본다
+        self.assertIn(p.STOPPED_ALERT.name, (root/".gitignore").read_text(encoding="utf-8").split())

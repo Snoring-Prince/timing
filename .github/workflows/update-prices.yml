@@ -64,6 +64,18 @@ jobs:
             git pull --rebase origin main
             git push origin HEAD:main
           fi
+      # 인수·상장 폐지로 거래가 멈춘 종목은 고장이 아니라 소식입니다. 실행은 초록이고
+      # 종목마다 한 번만, '오류'가 아닌 '안내'로 보냅니다(2026-12-26).
+      - name: 거래가 멈춘 종목이 새로 있으면 텔레그램으로
+        if: always() && hashFiles('stopped-alert.txt') != ''
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT: ${{ secrets.TELEGRAM_CHAT }}
+        run: |
+          python scripts/notify.py \
+            --title "거래가 멈춘 종목 안내 (하실 일 없음)" \
+            --body-file stopped-alert.txt
+          rm -f stopped-alert.txt
       # Runs after saving successful updates, including when only one stock failed.
       # PR checks do not run this workflow or send messages.
       - name: 오류가 생기면 텔레그램으로
