@@ -22,6 +22,7 @@ from zoneinfo import ZoneInfo
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from fetch_tickers import norm  # noqa: E402
+from publish_titans import title  # noqa: E402
 from titans import registry  # noqa: E402
 from titans.registry import books, is_share  # noqa: E402
 
@@ -31,6 +32,11 @@ OUT = ROOT / "data/titans/prices.json"
 # 받고, 분할을 한 번만 훑는다. 투자자 몫은 그 창고에서 잘라 낸 것이라 손으로
 # 고치지 않는다(대시보드의 `data/dashboard/` 와 같은 요령).
 PER = ROOT / "data/titans/prices"
+# 거래가 멈춘 종목이 새로 생겼을 때 남기는 쪽지. 워크플로가 '오류'가 아니라 '안내'로 보낸다.
+STOPPED_ALERT = ROOT / "stopped-alert.txt"
+# 멈춘 종목의 이유 문구 — 뒤에 마지막 거래일이 붙는다. 이 문구로 소식과 고장을 가르고,
+# 저장된 문구와 견줘 같은 종목인지도 보므로 **여기 한 곳에만** 적는다.
+STOPPED = "price source shows no trade since "
 UTC = dt.timezone.utc
 NY = ZoneInfo("America/New_York")
 # 가격은 15년치만 저장하지만 **분할은 그 종목이 공시에 처음 나온 분기까지**
@@ -223,13 +229,33 @@ class Halted(ValueError):
 
     2026-11-14 ROKU: 응답의 `regularMarketTime` 이 11-06 이고 그 뒤 바는 종가가 비어 있었다.
     같은 날 OpenFIGI 도 그 번호를 몰랐다(러너 원문 · 정찰 43700981942). 상장 폐지나 긴 거래
-    정지라 다음 13F 가 그 종목을 뺄 때까지 매일 같은 답이 온다. 그래서 404 처럼 처음 볼 때만
-    울리고 알려진 상태로 둔다. 받아 둔 종가는 그대로 남아 마지막 거래일까지 그린다.
+    정지라 다음 13F 가 그 종목을 뺄 때까지 매일 같은 답이 온다. 그래서 처음 볼 때 **안내로**
+    한 번만 보내고 알려진 상태로 둔다. 받아 둔 종가는 그대로 남아 마지막 거래일까지 그린다.
     시세 쪽이 **지금도 거래 중이라고 적는데** 종가가 비는 것(2026-10 ET)은 여기 안 든다 —
     그건 자료 고장이라 예전처럼 매번 빨간불이다."""
     def __init__(self, ticker, since):
         super().__init__(f"{ticker}: price source shows no trade since {since}")
         self.since = since
+
+
+class Truncated(ValueError):
+    """15년을 달라고 했는데 이력이 잘려 왔다. `traded` 는 시세 쪽이 적은 마지막 거래일.
+
+    두 경우가 같은 모양으로 온다. **거래 중인 종목**의 이력이 잘린 것은 자료 고장이라
+    (2026-10 ET) 매번 빨간불이고, **거래가 멈춘 종목**은 시세 쪽이 멈춘 직후부터 일봉을
+    한두 개만 준다(ROKU·PSNL·IRDM·BTAIQ 넷 다). 가르는 자는 collect() 끝에 있다."""
+    def __init__(self, message, traded):
+        super().__init__(message)
+        self.traded = traded
+
+
+def last_trade(payload):
+    """시세 쪽이 적은 **마지막 거래일**(뉴욕 날짜). 바(bar)의 날짜가 아니다 — 멈춘 뒤에도
+    같은 값으로 채운 바가 며칠 더 온다(PSNL: 마지막 거래 11-30 · 바 12-02~04)."""
+    stamp = payload["chart"]["result"][0]["meta"].get("regularMarketTime")
+    if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):
+        return None
+    return from_epoch(int(stamp)).astimezone(NY).date()
 
 
 def resolve(cusips, required, known, unverified=None, outage=None):
@@ -422,11 +448,9 @@ def parse_chart(payload, ticker, now):
         # 무엇이 왔는지 남긴다 — 문구만 있으면 정찰을 따로 돌려 봐야 안다(2026-11-03 STKL).
         raise ValueError(f"{ticker}: symbol/currency mismatch "
                          f"(got symbol {meta.get('symbol')!r}, currency {meta.get('currency')!r})")
-    last = meta.get("regularMarketTime")
-    if isinstance(last, (int, float)) and not isinstance(last, bool):
-        traded = from_epoch(int(last)).astimezone(NY).date()
-        if (now.astimezone(NY).date()-traded).days > 7:
-            raise Halted(ticker, traded.isoformat())
+    traded = last_trade(payload)
+    if traded and (now.astimezone(NY).date()-traded).days > 7:
+        raise Halted(ticker, traded.isoformat())
     stamps = row.get("timestamp", [])
     closes = row["indicators"]["quote"][0]["close"]
     if len(stamps) != len(closes):
@@ -478,6 +502,7 @@ def collect(required, previous, now, full=False, known=None, since=None, quarter
     series = {c: saved[c] for c in required if c in saved}
     errors = []
     unpriced = {}
+    truncated = []
     unverified = set()
     try:
         outage = set()
@@ -527,7 +552,14 @@ def collect(required, previous, now, full=False, known=None, since=None, quarter
                         raise Unpriced(f"price source does not know {ticker}") from exc
                     raise
                 except Halted as exc:
-                    raise Unpriced(f"price source shows no trade since {exc.since}") from exc
+                    raise Unpriced(STOPPED+exc.since) from exc
+                # 한 번 멈춘 것으로 적은 종목은 **다시 거래될 때까지** 멈춘 것이다. 평일에
+                # 받는 열흘은 멀쩡해 보여서, 이 줄이 없으면 토요일에 멈췄다가 화요일에
+                # 풀리고 목요일에 또 멈춰 같은 종목을 두 번 알린다(IRDM 2026-12-19~24).
+                traded = last_trade(payload)
+                before = previous.get("unpriced", {}).get(cusip, {}).get("reason")
+                if traded and before == STOPPED+traded.isoformat():
+                    raise Unpriced(before)
                 first_trade = payload["chart"]["result"][0]["meta"].get("firstTradeDate")
                 if verify and first_trade:
                     expected = max(day, from_epoch(first_trade).astimezone(NY).date())
@@ -540,11 +572,11 @@ def collect(required, previous, now, full=False, known=None, since=None, quarter
                     seen = (f"first close {got[0][0]}, expected from {expected.isoformat()}, "
                             f"{bars:,} bars, {len(got):,} closes")
                     if dt.date.fromisoformat(got[0][0]) > expected+dt.timedelta(days=14):
-                        raise ValueError(f"response starts too late for a full history ({seen})")
+                        raise Truncated(f"response starts too late for a full history ({seen})", traded)
                     elapsed = (dt.date.fromisoformat(got[-1][0])-expected).days
                     if len(got) < elapsed/365.25*252*.75:
-                        raise ValueError(f"full history has unexpectedly few daily prices ({seen}, "
-                                         f"want at least {int(elapsed/365.25*252*.75):,})")
+                        raise Truncated(f"full history has unexpectedly few daily prices ({seen}, "
+                                        f"want at least {int(elapsed/365.25*252*.75):,})", traded)
                 return parsed
             values, splits = download(first, refresh)
             # Incremental responses only contain recent split events. Compare those;
@@ -602,9 +634,22 @@ def collect(required, previous, now, full=False, known=None, since=None, quarter
             print(f"{cusip} {ticker}: {len(series[cusip]['values'])} days, last {series[cusip]['values'][-1][0]}", flush=True)
         except Unpriced as exc:
             unpriced[cusip] = {"ticker": ticker or "", "reason": str(exc)}
+        except Truncated as exc:
+            truncated.append((cusip, ticker, exc))
         except Exception as exc:
             errors.append(f"{cusip} {ticker or '?'}: {exc}")
         time.sleep(.3)
+    # 이력이 잘려 온 것이 고장인지 멈춘 종목인지는 **다른 종목을 다 받아 본 뒤에** 안다.
+    # 시세 쪽이 적은 마지막 거래일이 시장의 마지막 거래일보다 앞이면, 장이 열렸는데도
+    # 거래가 없었다는 뜻이라 멈춘 종목이다. 휴장일 달력이 필요 없는 자다 — 휴장이면
+    # 다른 종목의 마지막 종가도 같이 앞에 있다. 7일을 기다리지 않아도 되므로 멈춘 종목마다
+    # 첫 토요일에 '오류', 다음 주에 '처음 봄' 으로 두 번 울리던 것이 한 번이 된다.
+    session = max((s["values"][-1][0] for s in series.values() if s.get("values")), default="")
+    for cusip, ticker, exc in truncated:
+        if exc.traded and exc.traded.isoformat() < session:
+            unpriced[cusip] = {"ticker": ticker, "reason": STOPPED+exc.traded.isoformat()}
+        else:
+            errors.append(f"{cusip} {ticker}: {exc}")
     result = {"method": "split-adjusted-close", "series": series}
     if unpriced:
         result["unpriced"] = unpriced
@@ -637,6 +682,23 @@ def publish(cache, pairs, folder=None):
                             {"method": cache.get("method", "split-adjusted-close"), "series": own}):
             written.append(slug)
     return written
+
+
+def stopped_notice(cusips, result, required, pairs, names):
+    """거래가 멈춘 종목 안내문. 받는 사람은 비개발자라 무엇을 할지부터 적는다."""
+    held = {slug: required_cusips([book]) for slug, book in pairs}
+    out = ["고장이 아니고, 하실 일도 없습니다.", ""]
+    for cusip in cusips:
+        why, saved = result["unpriced"][cusip], result["series"].get(cusip, {}).get("values")
+        owners = " · ".join(names[slug] for slug, h in held.items() if cusip in h)
+        out += [f"{title(required[cusip]['name'])} ({why['ticker']}) — {owners} 보유",
+                f"  마지막 거래 {why['reason'][len(STOPPED):]}. 그 뒤로 장이 열렸는데도 거래가 없습니다.",
+                (f"  화면은 받아 둔 종가(마지막 {saved[-1][0]})까지 그대로 그립니다." if saved
+                 else "  받아 둔 종가가 없어 화면은 분기말 가격으로만 그립니다."), ""]
+    out += ["대개 인수됐거나 상장 폐지된 종목입니다.",
+            "다음 분기 공시에서 빠지면 화면 목록에서도 저절로 빠집니다.",
+            "다시 거래되지 않는 한 이 종목은 더 알리지 않습니다."]
+    return "\n".join(out)+"\n"
 
 
 def main():
@@ -691,11 +753,30 @@ def main():
     def drawn(c):
         kept = result["series"].get(c, {}).get("values")
         return f"받아 둔 종가(마지막 {kept[-1][0]})까지 그립니다" if kept else "분기말 가격으로만 그립니다"
+    # 거래가 멈춘 종목은 고장이 아니라 **소식**이다. 빨간불 없이 안내로 한 번만 보낸다
+    # (2026-12-26 — 11-14 부터 온 주가 빨간불 9번에 전부 거래가 멈춘 네 종목이 있었고,
+    # 8번은 그것뿐이었다).
+    # 짝을 못 찾은 종목의 '처음 봄' 은 우리 규칙의 구멍일 수 있어 예전처럼 빨간불이다.
+    stopped, news = [], []
     for cusip, why in sorted(unpriced.items()):
+        label = f"{cusip} {why['ticker'] or '?'}"
         if cusip in seen:
-            print(f"{cusip} {why['ticker'] or '?'}: 알려진 상태 — {drawn(cusip)} ({why['reason']})")
-    news = [f"{c} {w['ticker'] or '?'}: {w['reason']} — 처음 봄, 이 줄은 {drawn(c)}"
-            for c, w in sorted(unpriced.items()) if c not in seen]
+            print(f"{label}: 알려진 상태 — {drawn(cusip)} ({why['reason']})")
+        elif why["reason"].startswith(STOPPED):
+            stopped.append(cusip)
+            print(f"{label}: 거래가 멈춘 종목 — 처음 봄, {drawn(cusip)} ({why['reason']})")
+        else:
+            news.append(f"{label}: {why['reason']} — 처음 봄, 이 줄은 {drawn(cusip)}")
+    # **시세 쪽이 통째로 낡은 날**까지 안내로 안심시키면 안 된다. 지금은 351종목 중
+    # 4종목이 멈춰 있다(2026-12-25). 한꺼번에 많으면 그 상태가 풀릴 때까지 매번 빨간불이다.
+    halted = sum(w["reason"].startswith(STOPPED) for w in unpriced.values())
+    if halted > max(10, len(required)*.05):
+        errors.append(f"{halted} of {len(required)} holdings show no recent trade: the price source itself may be stale")
+        stopped = []
+    STOPPED_ALERT.unlink(missing_ok=True)
+    if stopped:
+        names = {i.slug: i.name["ko"] for i in investors}
+        STOPPED_ALERT.write_text(stopped_notice(stopped, result, required, pairs, names), encoding="utf-8")
     if errors or news:
         raise SystemExit("\n".join(errors + news))
 

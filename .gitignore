@@ -11,3 +11,5 @@ __pycache__/
 amend-alert.txt
 # 이어 받을 곳 없는 13F-NT 가 떴을 때 남기는 쪽지(같은 요령).
 notice-alert.txt
+# 거래가 멈춘 종목이 새로 생겼을 때 fetch_prices.py 가 남기는 쪽지(같은 요령).
+stopped-alert.txt

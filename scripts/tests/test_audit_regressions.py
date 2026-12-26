@@ -20,6 +20,15 @@ from titans import registry
 from test_amendments import table, cover
 
 
+def setUpModule():
+    # prices.main() 은 지난 쪽지를 지운다. 저장소 루트의 진짜 자리 대신 임시 폴더를 쓴다.
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    fake = patch.object(prices, 'STOPPED_ALERT', Path(folder.name)/'stopped-alert.txt')
+    fake.start()
+    unittest.addModuleCleanup(fake.stop)
+
+
 class UnitsTests(unittest.TestCase):
     def test_price_level_cannot_choose_the_dollar_unit(self):
         # Modern penny stocks and old >$1,000 stocks both defeat the median heuristic.
