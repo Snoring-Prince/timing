@@ -767,7 +767,7 @@ def main():
             print(f"{label}: 거래가 멈춘 종목 — 처음 봄, {drawn(cusip)} ({why['reason']})")
         else:
             news.append(f"{label}: {why['reason']} — 처음 봄, 이 줄은 {drawn(cusip)}")
-    # **시세 쪽이 통째로 낡은 날**까지 안내로 안심시키면 안 된다. 지금은 349종목 중
+    # **시세 쪽이 통째로 낡은 날**까지 안내로 안심시키면 안 된다. 지금은 351종목 중
     # 4종목이 멈춰 있다(2026-12-25). 한꺼번에 많으면 그 상태가 풀릴 때까지 매번 빨간불이다.
     halted = sum(w["reason"].startswith(STOPPED) for w in unpriced.values())
     if halted > max(10, len(required)*.05):

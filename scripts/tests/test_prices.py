@@ -13,6 +13,16 @@ sys.path.insert(0, str(SCRIPT))
 spec = importlib.util.spec_from_file_location("prices", SCRIPT / "fetch_prices.py")
 p = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(p)
+REAL_ALERT = p.STOPPED_ALERT
+
+
+def setUpModule():
+    # main() 은 지난 쪽지를 지운다. 시험이 저장소 루트의 진짜 자리를 건드리지 않게 임시 폴더로 돌린다.
+    folder = tempfile.TemporaryDirectory()
+    unittest.addModuleCleanup(folder.cleanup)
+    fake = patch.object(p, "STOPPED_ALERT", Path(folder.name)/"stopped-alert.txt")
+    fake.start()
+    unittest.addModuleCleanup(fake.stop)
 
 
 def chart(currency="USD", symbol="AAPL", closes=None):
@@ -1057,9 +1067,9 @@ class StoppedNoticeTests(unittest.TestCase):
         root = SCRIPT.parent
         wf = (root/".github/workflows/update-prices.yml").read_text(encoding="utf-8").replace("\r\n", "\n")
         step = wf[wf.index("- name: 거래가 멈춘 종목이 새로 있으면"):wf.index("- name: 오류가 생기면 텔레그램으로")]
-        self.assertIn(f"if: always() && hashFiles('{p.STOPPED_ALERT.name}') != ''", step)
-        self.assertIn(f"--body-file {p.STOPPED_ALERT.name}", step)
+        self.assertIn(f"if: always() && hashFiles('{REAL_ALERT.name}') != ''", step)
+        self.assertIn(f"--body-file {REAL_ALERT.name}", step)
         self.assertIn('--title "거래가 멈춘 종목 안내 (하실 일 없음)"', step)
         self.assertNotIn("오류", step.split("run: |")[1].split("# Runs after")[0])
-        self.assertEqual(p.STOPPED_ALERT.parent, root)                    # hashFiles 는 저장소 루트를 본다
-        self.assertIn(p.STOPPED_ALERT.name, (root/".gitignore").read_text(encoding="utf-8").split())
+        self.assertEqual(REAL_ALERT.parent, root)                         # hashFiles 는 저장소 루트를 본다
+        self.assertIn(REAL_ALERT.name, (root/".gitignore").read_text(encoding="utf-8").split())
