@@ -4,13 +4,21 @@
 
 ---
 
-## 2026-12-20 · Claude · (이 PR)
+## 2026-12-26 · Claude · (이 PR)
+거래가 멈춘 종목은 주가 '오류' 대신 '안내 (하실 일 없음)' 한 번 — 사용자가 12-25 알림(BTAIQ)을 붙여 줌
+- 파일: scripts/fetch_prices.py(`Truncated`·`last_trade`·`stopped_notice`) · .github/workflows/update-prices.yml(안내 단계) · .gitignore(stopped-alert.txt) · scripts/tests/test_prices.py(새 7건)·fixtures/stopped-listings.json(야후 원문) · CLAUDE.md(9-3·9-3-1·구조·머리 날짜) · 이 일지
+- 결과(PR #158): 머지됨(12-22). 첫 Update 13F(51146443576)가 오크트리 3분기를 알림 없이 저장 — 우리 몫 167줄·정정 반영·51종목 $3.13B. 새 10종목 종가도 12-23 에 전부 붙음(`처음 봄` 0).
+- 규칙: 이력이 잘려 왔고 야후가 적은 마지막 거래일(바 날짜 아님)이 시장의 마지막 거래일보다 앞이면 멈춘 종목 · 한 번 멈추면 그 날짜가 바뀔 때까지 멈춘 것 · 거래 중인 종목의 잘린 이력과 짝 없는 종목은 그대로 빨간불 · 멈춘 종목이 10개·5% 를 넘으면 시세 쪽 고장으로 보고 매번 빨간불.
+- 확인: 12-05~12-26 을 실제 응답으로 되돌려 옛 코드 7번 빨간불(실제와 같은 날) → 새 코드 오류 0·안내 2. 옛 코드와 일부러 망가뜨린 17가지 전부 걸림. Python 213·Node 181 통과.
+- 넘김: 머지 뒤 첫 갱신이 초록인지(BTAIQ·IRDM·PSNL·ROKU 는 이미 알려진 상태라 안내도 안 옴). 둘째 사용성 묶음은 사용자 판단·시안 대기(`backup/v1.15` 먼저).
+
+## 2026-12-20 · Claude · PR #158
 오크트리 3분기부터 브룩필드 13F 에서 오크트리 몫을 골라 이어 받음 — 사용자 결정("브룩필드 따라가기")
 - 파일: data/titans/investors.json(oaktree `reported_by`) · scripts/titans/registry.py(`Reporter`) · scripts/titans/sec.py(`forms`) · scripts/fetch_13f.py(파일 번호로 고르기·정정·13F-NT 기록/알림) · scripts/watch_13f.py · scripts/probe_titans.py(`oaktree-via`) · .github/workflows/update-13f.yml · .gitignore · titans/shared/overview.js · titans/oaktree/index.html(소개 한 문장) · titans/*/index.html(표식 2026-12-20-via) · titans/13f/index.html · sitemap.xml · scripts/tests/test_reported_by.py(새 21건)·titans-overview.test.cjs · CLAUDE.md(9-3 오크트리·9-3-1 감시·구조·머리 날짜) · docs/masters-13f.md(10-2) · 이 일지
 - 규칙: 대신 낸 공시는 표지의 순번→파일 번호로 우리 줄만 고른다(순번은 공시마다 바뀜) · 표지 총액은 표 전체와 맞춘다 · 우리 줄이 없으면 그 분기를 저장하지 않는다 · 우리가 직접 낸 분기가 이긴다 · 우리 줄 없는 정정은 조용히, 이번에 처음 생긴 분기의 정정은 안 알림 · 13F-NT 는 기록하고, 이어 받을 곳이 없고 가진 마지막 분기보다 뒤일 때만 알린다.
 - 굳힘: 오크트리 몫 = OCM(028-05050)+Oaktree Fund Advisors(028-21340). Russell·Hartree 몫은 2분기에도 오크트리 공시 밖이었으므로 계속 뺀다.
 - 확인: Probe Titans 50602987434·50603219060 — 2분기→3분기 발행사 42곳·2분기 주식 금액의 86.0% 이어짐. Python 205·Node 181 통과, 일부러 고장 낸 자리(수집 13·요약 2) 각각 실패. 크로미움 오크트리(3분기 흉내)·13F 안내 × 한영 × 6폭 24번 넘침·오류 0.
-- 넘김: 머지 뒤 첫 Update 13F 가 오크트리 3분기를 알림 없이 받는지, 다음 Update Titans Prices 가 새 종목 종가를 받는지 확인. Garrett Motion·Indivior 는 3분기에 없어 전량매도로 보임(둘 다 줄여 오던 종목). IRDM(12-24쯤)·BTAIQ(12-25쯤) `처음 봄` 한 번씩 예정.
+- 넘김: 끝 — 12-26 항목. Garrett Motion·Indivior 는 3분기에 없어 전량매도로 보임(둘 다 줄여 오던 종목).
 
 ## 2026-12-19 · Claude · PR #157
 주가 갱신 알림(IRDM·BTAIQ) 조사 · 설명 글 시험의 고정 숫자 제거 · 오크트리 13F-NT 발견
@@ -668,20 +676,3 @@ Codex 검수 P1·P2 셋 — 3:2 분할 오판 · 반쪽 실행 초록불 · 빠�
   반복 P2 · 단위 경계 P2 · CRLF P3 · 문서 드리프트 P3)은 미착수.
   **수집기는 개발 환경에서 SEC 가 막혀 흉내로만 검증했다 — 머지 뒤 첫 실행이
   진짜 확인이다.**
-
----
-
-## 2026-09-23 · Claude · PR #78
-한국어·영어 표현 손질 11건 + 죽은 사전 키 6개 정리 (사용자 요청 — Codex 검수와 병행)
-- 파일: titans/shared/investor.js · scripts/tests/titans.test.cjs · CLAUDE.md · 이 일지
-- 규칙: **검수는 사전이 아니라 화면에 찍히는 글자로 한다.** 사전에만 있고
-  화면에 없는 문장을 검수 목록에 올렸다가 `grep` 해 보고서야 죽은 키인 걸 알았다.
-  **한 사건에 두 이름을 주지 않는다** — 계기판은 `EXITED`, 사건 줄은 `Sold out`
-  이었다. **한글은 고정폭에서도 두 칸**이라 이름표 폭을 글자 수로 재면 안 된다.
-- 굳힘: 영어 단수(`1 quarters`) · `held` 세 뜻 · `Filing` 열에 분기말 날짜 ·
-  차트와 표의 숫자 표기 불일치(사용자 결정 — 차트를 표에 맞춤) · 한국어
-  `주식 수` 띄어쓰기. 검사 4건 추가(32건), **되살려 4/4 잡히는 것 확인**.
-  사전 열쇠 37개가 전부 쓰이는지, 두 언어 열쇠가 같은지를 검사가 막는다.
-- 넘김: 눈썹줄 `Titans' picks` 는 손대지 않았다(브랜드 · 사용자 판단).
-  Codex 검수 결과 교차확인은 별도 보고 — P1 셋 중 **분할 3:2 오판이 제일 급하다**.
-
