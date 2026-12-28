@@ -9,27 +9,24 @@
   --body:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
 
   /* ── 글자 크기 자 ────────────────────────────────────────────────
-     **여섯 칸뿐입니다.** 전에는 9.5 / 10 / 10.5 / 11 / 12 / 13 / 15 / 20 이
-     뒤섞여 있었고, 0.5px 차이는 눈에 안 보이면서 고칠 곳만 늘렸습니다.
-
-     **아래쪽을 올렸습니다** (사용자 지적 — "어떤 글자 크기는 너무 작아").
-     각주 13문단이 11px 고정폭이었는데, 읽는 글로는 작습니다. 널리 쓰는
-     기준을 맞췄습니다 — 애플 HIG 는 **어떤 글자도 11pt 아래로 두지 말라**고
-     하고, 머티리얼의 제일 작은 칸(label small)도 11sp 입니다. 그래서
-     **11px 을 바닥**으로 잡고, 읽는 글은 13.5px 로 올렸습니다.
-
-     **위쪽은 안 건드렸습니다** — 사용자가 "제목은 적당한 거 같다"고 했습니다.
-     결과적으로 위아래 폭이 좁아져서 화면이 한 덩어리로 읽힙니다.
+     **모든 화면이 같은 자를 씁니다** (design-system 3-2, 2026-12-28 사용자 승인) —
+     읽는 글 15px, 이름표·날짜·단위 13px, 버튼 14px, 차트 눈금 12px. 그 전에는
+     바닥이 11px 이고 읽는 글이 13.5px 이라, 큰 숫자 옆에서 그 숫자의 뜻을 적은
+     이름표가 잘 안 읽혔습니다. 제목은 그대로입니다.
 
      자를 쓰는 곳은 이 파일 전체입니다. **새 글자를 넣을 때 px 를 직접 적지
-     말고 이 여섯 중에서 고르세요** — 그래야 다음 투자자 화면도 같은 얼굴입니다. */
-  --t-micro:11px;    /* 대문자 이름표 · 축 연도 · BUY/SELL  (was 9.5~10) */
-  --t-label:11.5px;  /* 칸 머리글 · 캡션 · 버튼            (was 10~10.5) */
-  --t-small:12.5px;  /* 섹터 · 순위 · 비중                 (was 10.5~11) */
-  --t-text:13.5px;   /* 읽는 글 — 각주 · 요약 한 줄        (was 11)      */
-  --t-num:14px;      /* 표의 숫자                          (was 12)      */
-  --t-name:16px;     /* 종목 이름                          (was 15)      */
-  --t-mobile-value:22px; /* 모바일 보유 금액·비중 — 승인한 시안 */
+     말고 여기서 고르세요** — 그래야 다음 투자자 화면도 같은 얼굴입니다.
+     크기를 바꾸면 목록의 칸 폭(.hold·.act·.ret·.note)을 다시 재야 합니다 —
+     안 맞으면 줄마다 칸 폭이 달라져 세로줄이 어긋납니다. */
+  --t-axis:12px;     /* 차트 눈금 · 막대 이름표                          */
+  --t-micro:13px;    /* 이름표 · 꼬리표 · 표 머리글                      */
+  --t-label:13px;    /* 칸 머리글 · 캡션 · 날짜                          */
+  --t-small:13.5px;  /* 섹터 · 순위 · 비중 · 각주                        */
+  --t-button:14px;   /* 버튼                                             */
+  --t-text:15px;     /* 읽는 글                                          */
+  --t-num:15px;      /* 표의 숫자                                        */
+  --t-name:17px;     /* 종목 이름                                        */
+  --t-mobile-value:23px; /* 모바일 보유 금액·비중 */
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
@@ -39,7 +36,7 @@ body{
   background-size:56px 56px;
   color:var(--ink);font-family:var(--body);line-height:1.5;-webkit-font-smoothing:antialiased;
 }
-.wrap{max-width:900px;margin:0 auto;padding:36px 20px 72px}
+.wrap{max-width:960px;margin:0 auto;padding:36px 20px 72px}
 
 /* ── 머리글 ─────────────────────────────────────────────── */
 .masthead{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
@@ -51,7 +48,7 @@ body{
    이름표는 첫 줄의 것이다. `min-width:0` 이 없으면 좁은 화면에서
    글자 덩어리가 안 줄어 가로로 넘친다. */
 .masthead h1{margin:0;display:flex;align-items:flex-start;gap:11px;
-  font-family:var(--cond);font-weight:700;font-size:30px;letter-spacing:-.01em;line-height:1.05}
+  font-family:var(--cond);font-weight:700;font-size:30px;letter-spacing:-.01em;line-height:1.05;word-break:keep-all}
 .ttext{min-width:0;font-weight:600;color:var(--ink-3)}
 .tname{font-weight:700;color:var(--ink)}
 /* 로고 자리. 둥근 모서리는 없다(재료표 5번) — 종목 줄의 `.mk` 와 같은 네모다.
@@ -74,18 +71,18 @@ body{
 .jumpline{margin:12px 0 0}
 .jump{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;padding:0 14px;
   border:1px solid var(--rule);background:var(--card);color:var(--ink);text-decoration:none;
-  font-family:var(--body);font-weight:600;font-size:var(--t-small);letter-spacing:0}
+  font-family:var(--body);font-weight:600;font-size:var(--t-button);letter-spacing:0}
 @media(hover:hover){.jump:hover{border-color:var(--ink)}}
 .jump:focus-visible,.eyebrow a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 #book{scroll-margin-top:12px}
 #bookcap a{color:inherit;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;
   display:inline-block;padding:8px 0;margin:-8px 0}
-.stamp{font-family:var(--mono);font-size:var(--t-small);color:var(--ink-3);text-align:right}
-.trade-basis{margin:8px 0 0;font-family:var(--mono);font-size:var(--t-small);line-height:1.7;color:var(--ink-3)}
+.stamp{font-family:var(--body);font-size:var(--t-small);color:var(--ink-3);text-align:right}
+.trade-basis{margin:8px 0 0;font-family:var(--body);font-size:var(--t-small);line-height:1.7;color:var(--ink-3)}
 /* 자료에 구멍이 났을 때만 나오는 줄. 값이 아니라 경고이므로 --ink-2 로
    본문만큼 진하게 두되, 색은 새로 만들지 않습니다(상승·하락 색과 섞이면
    안 됩니다 — 재료표 13). hidden 이면 자리도 안 씁니다. */
-.gapnote{margin:0 0 12px;font-family:var(--mono);font-size:var(--t-small);line-height:1.7;color:var(--ink-2)}
+.gapnote{margin:0 0 12px;font-family:var(--body);font-size:var(--t-small);line-height:1.7;color:var(--ink-2)}
 .gapnote[hidden]{display:none}
 
 /* ── 언어 탭 ─────────────────────────────────────────────── */
@@ -97,7 +94,7 @@ body{
 .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
 .seg button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 /* 차트 기간처럼 줄 안에 들어가는 버튼은 한 치수 작습니다. */
-.seg.mini button{font-size:var(--t-micro);letter-spacing:.08em;padding:3px 8px}
+.seg.mini button{font-size:var(--t-button);letter-spacing:.08em;padding:3px 8px}
 /* **이력보다 긴 기간은 눌리지 않습니다.** 감추지 않고 흐리게 둡니다 — 줄마다
    버튼 개수가 달라지면 목록의 세로줄이 들쭉날쭉해집니다. */
 .seg button[disabled]{color:var(--ink-3);opacity:.45;cursor:default}
@@ -105,8 +102,10 @@ body{
 /* ── 패널 ───────────────────────────────────────────────── */
 .panel{background:var(--card);border:1px solid var(--rule);margin-bottom:20px;padding:20px}
 .panel h2{margin:0 0 5px;font-family:var(--cond);font-weight:700;font-size:19px;letter-spacing:-.01em}
-.cap{font-family:var(--cond);font-weight:600;font-size:var(--t-label);letter-spacing:.12em;
-  text-transform:uppercase;color:var(--ink-3);line-height:1.35;margin:0 0 13px}
+/* 이름표는 13px 이라 대문자·넓은 자간을 쓰지 않습니다 — 작을 때 눈금판처럼 보이게
+   하던 꾸밈인데, 커지면 영어 줄이 넘치고 옆 칸과 부딪칩니다(2026-12-28). */
+.cap{font-family:var(--cond);font-weight:600;font-size:var(--t-label);letter-spacing:.02em;
+  color:var(--ink-3);line-height:1.35;margin:0 0 13px}
 #bookcut{margin-bottom:2px;color:var(--ink-2)}
 #bookcut:empty{display:none}
 #quarter h2{margin-bottom:14px}
@@ -136,7 +135,9 @@ body{
    `display:none` 으로 감추므로, `*+*` 로 여백을 주면 감춰진 형제 때문에
    **첫 줄에도 윗여백이 붙습니다.** `gap` 은 상자 없는 것을 안 셉니다. */
 .bio-text{display:flex;flex-direction:column;gap:15px;min-width:0}
-.bio-text p{margin:0;font-size:var(--t-text);line-height:1.75;color:var(--ink-2)}
+.bio-text p{margin:0;font-size:var(--t-text);line-height:1.75;color:var(--ink-2);word-break:keep-all}
+.bio-text a{color:inherit;text-underline-offset:3px}
+.bio-text p:has(a){text-wrap:balance}
 /* 인용은 조용하게 — 큰 따옴표 그림 대신 왼쪽에 잉크 선 하나입니다.
    크기는 자에 있는 값(`--t-name`)을 그대로 씁니다. 새 치수를 만들지 않습니다. */
 .bio-quote{margin:0;padding-left:13px;border-left:2px solid var(--ink)}
@@ -156,7 +157,7 @@ html:not([lang="ko"]) .bio [data-lang="ko"]{display:none}
 /* Published in the HTML, then kept in sync by the shared overview renderer. */
 .filing-overview{margin:0 0 20px;padding:0 2px;overflow-wrap:anywhere}
 .filing-overview h2{margin:0 0 4px;font-size:var(--t-name);line-height:1.5;font-weight:600}
-.filing-overview p{margin:8px 0 0;font-size:var(--t-text);line-height:1.75;color:var(--ink-2)}
+.filing-overview p{margin:8px 0 0;font-size:var(--t-text);line-height:1.75;color:var(--ink-2);word-break:keep-all}
 .filing-overview .overview-date{margin:0;font-size:var(--t-label);color:var(--ink-3)}
 .overview-holdings{margin-top:8px;font-size:var(--t-text);color:var(--ink-2)}
 .overview-holdings summary{width:fit-content;max-width:100%;min-height:44px;box-sizing:border-box;padding:12px 0;cursor:pointer;font-weight:600}
@@ -175,8 +176,8 @@ html:not([lang="ko"]) .filing-overview [data-lang="ko"]{display:none}
 .tally div+div{border-left:1px solid var(--rule-2)}
 .tally .n{font-family:var(--mono);font-weight:500;font-size:23px;letter-spacing:-.02em;
   line-height:1.1;display:block;margin-bottom:3px}
-.tally .k{font-family:var(--cond);font-weight:600;font-size:var(--t-micro);letter-spacing:.1em;
-  text-transform:uppercase;color:var(--ink-3);line-height:1.25}
+.tally .k{font-family:var(--cond);font-weight:600;font-size:var(--t-micro);letter-spacing:.02em;
+  color:var(--ink-3);line-height:1.25}
 .tally .up .n{color:var(--up)} .tally .down .n{color:var(--down)}
 
 /* 최대 매수·최대 매도. **줄글이 아니라 세 칸입니다** — 바로 아래 사건 줄과
@@ -186,7 +187,7 @@ html:not([lang="ko"]) .filing-overview [data-lang="ko"]{display:none}
   font-family:var(--mono);font-size:var(--t-num);line-height:1.6;color:var(--ink)}
 .says p:last-child{margin-bottom:0}
 .says i{font-style:normal;font-family:var(--cond);font-weight:600;
-  font-size:var(--t-micro);letter-spacing:.1em;text-transform:uppercase;
+  font-size:var(--t-micro);letter-spacing:.02em;
   color:var(--ink-3);flex:0 0 auto;min-width:64px}
 .says span{flex:1 1 auto;min-width:0}
 .says em{font-style:normal;color:var(--ink-3);flex:0 0 auto}
@@ -209,8 +210,8 @@ html:not([lang="ko"]) .says i{min-width:88px}
    간격 9px·`center` 는 목록 줄(`.who`)에서 그대로 가져온 값입니다. */
 .ev{display:contents;font-family:var(--mono);font-size:var(--t-num);
   line-height:1.9;color:var(--ink-2)}
-.ev .tag{font-family:var(--cond);font-weight:600;font-size:var(--t-micro);letter-spacing:.1em;
-  text-transform:uppercase;border:1px solid currentColor;padding:1px 5px;
+.ev .tag{font-family:var(--cond);font-weight:600;font-size:var(--t-micro);letter-spacing:.02em;
+  border:1px solid currentColor;padding:1px 5px;
   justify-self:start;white-space:nowrap}
 .ev.in .tag{color:var(--up)} .ev.out .tag{color:var(--down)}
 /* 이름과 섹터는 **한 덩어리**입니다 — 목록의 `.who` 와 같은 짜임이라
@@ -227,7 +228,7 @@ html:not([lang="ko"]) .says i{min-width:88px}
    통째로 없앤 것은 사용자가 뜻한 바가 아니었습니다("숨겨두기로 했는데 완전
    삭제했어"). 접어 두는 것과 없애는 것은 다릅니다. */
 details.fold{border-top:1px solid var(--rule-2);margin-top:2px}
-details.fold>summary{list-style:none;cursor:pointer;padding:11px 0 2px;
+details.fold>summary{list-style:none;cursor:pointer;padding:11px 0 7px;
   display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
   font-family:var(--cond);font-weight:700;font-size:var(--t-name);color:var(--ink-2)}
 details.fold>summary::-webkit-details-marker{display:none}
@@ -328,8 +329,8 @@ details.fold .rows{margin-top:4px}
 /* **이 칸만 두 줄입니다** (2026-09-21, 사용자 지정: `집계 전부터` / `보유`).
    끊는 자리는 사전의 `\n` 이 정하고 여기서 `pre-line` 으로 살립니다 —
    폭에 맡기면 언어·화면마다 다른 데서 끊깁니다.
-   **크기를 이름표(11.5px)로 한 칸 내렸습니다** — 14px 두 줄이면 그 줄만
-   17px 더 커집니다. `.mid` 가 `flex-start` 라 첫 줄은 옆 숫자와 나란하고
+   **크기를 이름표(--t-label)로 한 칸 내렸습니다** — 숫자 크기로 두 줄이면
+   그 줄만 훌쩍 커집니다. `.mid` 가 `flex-start` 라 첫 줄은 옆 숫자와 나란하고
    둘째 줄만 아래로 늘어집니다. */
 /* **값까지 경로를 적습니다.** `.note` 만 쓰면 바로 위
    숫자 기본 규칙이 이겨서 두 줄이 안 됩니다
@@ -356,8 +357,8 @@ html:not([lang="ko"]) .mid>.metric>.note{min-width:96px}
    `BUY`/`SELL` 만 줄 안에 둡니다 — 변하는 것은 줄에, 안 변하는 것은 머리에. */
 .head{padding:0 0 8px;border-bottom:1px solid var(--rule);align-items:end}
 .head .mid>span,.head .amt span{font-family:var(--cond);font-weight:600;
-  font-size:var(--t-label);letter-spacing:.1em;color:var(--ink-3);white-space:nowrap;
-  text-transform:uppercase;line-height:1.2}
+  font-size:var(--t-label);letter-spacing:.02em;color:var(--ink-3);white-space:nowrap;
+  line-height:1.2}
 .head .amt span{text-align:right}
 .head .hold::before,.head .ret::before{content:none}
 
@@ -428,7 +429,7 @@ details.rec>summary::-webkit-details-marker{display:none}
 details.rec>summary::marker{content:""}
 .recbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;box-sizing:border-box;
   border:1px solid var(--rule);background:var(--card);padding:0 12px;   /* 누름 높이 44px(2026-12-05) */
-  font-family:var(--cond);font-weight:600;font-size:var(--t-label);
+  font-family:var(--cond);font-weight:600;font-size:var(--t-button);
   letter-spacing:.06em;color:var(--ink-2);line-height:1.2}
 /* 캐럿은 목록의 '더 보기' 와 같은 글자입니다 — 이 화면에서 무언가 열린다는
    표시는 ▸/▾ 하나뿐이어야 합니다. */
@@ -496,12 +497,12 @@ details.rec>summary:focus-visible .recbtn{outline:2px solid var(--ink);
 .pLine{fill:none;stroke:var(--ink-2);stroke-width:1.6;
   stroke-linejoin:round;stroke-linecap:round}
 .pDot{fill:var(--ink-2)}
-.pLab{font-family:var(--mono);font-size:var(--t-small);fill:var(--ink-2)}
+.pLab{font-family:var(--mono);font-size:var(--t-micro);fill:var(--ink-2)}
 /* 0 기준선. 재료표의 `0% 기준선 1.3px` 그대로입니다. */
 .zero{stroke:var(--ink-3);stroke-width:1.3}
 .bUp{fill:var(--up)}
 .bDn{fill:var(--down)}
-.bLab{font-family:var(--mono);font-size:var(--t-micro);font-weight:500}
+.bLab{font-family:var(--mono);font-size:var(--t-axis);font-weight:500}
 .bLab.up{fill:var(--up)}
 .bLab.down{fill:var(--down)}
 /* 십자선. 재료표의 눈금 어휘 그대로 — 가는 실선 하나와 점 하나입니다.
@@ -535,21 +536,19 @@ details.rec>summary:focus-visible .recbtn{outline:2px solid var(--ink);
 .ax{stroke:var(--rule);stroke-width:1}
 /* **맞춤을 CSS 에 두지 않습니다** — CSS 가 SVG 속성을 이겨서 맨 왼쪽 연도의
    `text-anchor="start"` 가 먹히지 않습니다(7번의 `fill` 과 같은 자리). */
-.axL{font-family:var(--mono);font-size:var(--t-micro);fill:var(--ink-3)}
+.axL{font-family:var(--mono);font-size:var(--t-axis);fill:var(--ink-3)}
 
 /* ── 범례·각주 ───────────────────────────────────────────── */
-/* 각주는 **읽는 글이 아니라 확인하는 글**입니다. 2026-09-17 에 11 → 13.5px
-   로 올렸었는데, 문단이 14개나 되자 사용자가 "너무 커, 이걸 누가 읽겠어"
-   라고 했습니다. 문단을 9개로 줄이면서 크기도 한 칸 내렸습니다 —
-   **11px 바닥은 안 건드립니다**(--t-small 12.5px). */
-.foot{font-family:var(--mono);font-size:var(--t-small);line-height:1.8;color:var(--ink-3);margin:26px 0 0}
+/* 각주는 **읽는 글이 아니라 확인하는 글**이라 본문보다 한 칸 작습니다. */
+.foot{font-family:var(--body);font-size:var(--t-small);line-height:1.8;color:var(--ink-3);margin:26px 0 0}
 .foot h2{font-family:var(--cond);font-weight:600;font-size:var(--t-label);letter-spacing:.12em;
   text-transform:uppercase;color:var(--ink-3);margin:0 0 8px}
-.foot p{margin:0 0 7px}
+.foot p{margin:0 0 7px;word-break:keep-all}
 .foot a{color:inherit}
+.foot .guide{display:inline-flex;align-items:center;min-height:44px;font-size:var(--t-button)}
 /* 면책 문구는 본문 글꼴로 둡니다(CLAUDE.md 6-2) — 고정폭 작은 글씨면 제일 중요한 문장이 제일 안 읽힙니다. */
-.foot .disc{font-family:var(--body);line-height:1.7;margin-top:12px}
-.back{display:inline-block;margin-top:14px;font-family:var(--mono);font-size:var(--t-text);color:var(--ink-3)}
+.foot .disc{line-height:1.7;margin-top:12px}
+.back{display:inline-flex;align-items:center;min-height:44px;font-size:var(--t-button);color:var(--ink-3)}
 
 /* ── 애니메이션 — 최초 1회만 ─────────────────────────────── */
 .fade{animation:fade .5s ease-out both}
@@ -594,8 +593,10 @@ body.settled .fade{animation:none}
 }
 
 /* ── 좁은 화면 ───────────────────────────────────────────── */
+/* 머리글(로고·메뉴·언어)이 다른 화면과 같은 높이에서 시작하게 위 여백만 맞춥니다. */
+@media (max-width:700px){.wrap{padding-top:10px}.masthead h1{line-height:1.25}}
 @media (max-width:640px){
-  .wrap{padding:24px 14px 56px}
+  .wrap{padding:10px 14px 56px}
   .panel{padding:14px}
   .masthead{flex-direction:column;align-items:flex-start;gap:12px}
   .mast-right{align-items:flex-start}
@@ -627,7 +628,8 @@ body.settled .fade{animation:none}
      하나가 줄 전체를 차지해 계기판이 아니라 빈칸처럼 보인다. */
   .tally div{min-width:50px;padding:9px 4px}
   .tally .n{font-size:19px}
-  .tally .k{font-size:var(--t-micro);letter-spacing:.06em}
-  /* 영어 대문자 캡션은 한국어보다 훨씬 길다 — 좁은 화면에서 줄을 바꾸게 둔다 */
-  .tally .k{white-space:normal}
+  .tally .k{letter-spacing:0;white-space:normal}
+  /* 영어 이름(Unchanged·Re-entered)은 한국어보다 길어 한 칸 작게 둡니다 — 다섯 칸이 한 줄에 섭니다. */
+  html:not([lang="ko"]) .tally div{padding:9px 2px}
+  html:not([lang="ko"]) .tally .k{font-size:var(--t-axis)}
 }

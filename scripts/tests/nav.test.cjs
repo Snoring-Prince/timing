@@ -7,20 +7,29 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 
+/* 한 언어의 이름. 이름 안에 휴대폰에서 숨기는 말(.full)이 끼어 있으므로 짝이 맞는 </span>
+   까지 읽는다. 온전한 이름과, .full 을 뺀 짧은 이름을 같이 돌려준다. */
+function label(inner,lang){
+  const open=inner.match(new RegExp(`<span data-(?:lang|copy)="${lang}">`));
+  if(!open)return {};
+  const from=open.index+open[0].length;let depth=1,end=-1;
+  for(const t of inner.slice(from).matchAll(/<(\/?)span\b[^>]*>/g)){depth+=t[1]?-1:1;if(!depth){end=from+t.index;break;}}
+  const body=inner.slice(from,end),text=s=>s.replace(/<[^>]+>/g,'');
+  return {full:text(body),short:text(body.replace(/<span class="full">[^<]*<\/span>/g,''))};
+}
 /* 메뉴 블록 하나에서 [주소, 한국어, 영어, aria-current] 를 순서대로 꺼낸다.
    다니엘 화면은 글자 표식이 data-copy 다(그 화면의 클릭 처리기가 data-lang 을 잡는다). */
 function menu(src,where){
-  const blocks=[...src.matchAll(/<nav\b[^>]*class="[^"]*\b(?:service-nav|s-nav)\b[^"]*"[^>]*>([\s\S]*?)<\/nav>|<header class="header">[\s\S]*?<nav\b[^>]*>([\s\S]*?)<\/nav>/g)];
+  const blocks=[...src.matchAll(/<nav\b[^>]*class="[^"]*\bservice-nav\b[^"]*"[^>]*>([\s\S]*?)<\/nav>/g)];
   assert.equal(blocks.length,1,`${where}: exactly one service menu`);
-  const body=blocks[0][1]||blocks[0][2];
+  const body=blocks[0][1];
   return [...body.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map(([,attrs,inner])=>{
     const href=(attrs.match(/\bhref="([^"]+)"/)||[])[1];
     const route=(attrs.match(/\bdata-route="([^"]+)"/)||[])[1];
     const cur=(attrs.match(/\baria-current="([^"]+)"/)||[])[1]||null;
-    const ko=(inner.match(/data-(?:lang|copy)="ko">([^<]*)</)||[])[1];
-    const en=(inner.match(/data-(?:lang|copy)="en">([^<]*)</)||[])[1];
+    const ko=label(inner,'ko'),en=label(inner,'en');
     assert.equal(href,route,`${where}: href and data-route agree (${href})`);
-    return {href,ko,en,cur};
+    return {href,ko:ko.full,en:en.full,koShort:ko.short,enShort:en.short,cur};
   });
 }
 
@@ -38,6 +47,11 @@ const PAGES=[
 test('the hub menu lists every service once, home first', () => {
   assert.deepEqual(hub.map(l=>l.href),['/','/timing/','/titans/','/samuel/','/olympics/']);
   for(const l of hub){ assert.ok(l.ko,l.href); assert.ok(l.en,l.href); }
+  // 온전한 이름은 서비스 이름 그대로이고, 휴대폰의 짧은 이름은 다섯이 한 줄에 서는 길이다.
+  assert.deepEqual(hub.map(l=>l.ko),['홈','다니엘의 타이밍','거장들의 선택','사무엘의 결정','투자 올림픽']);
+  assert.deepEqual(hub.map(l=>l.en),['Home','Daniel’s timing','Titans’ picks','Samuel’s decision','Investment Olympics']);
+  assert.deepEqual(hub.map(l=>l.koShort),['홈','다니엘','거장들','사무엘','올림픽']);
+  assert.deepEqual(hub.map(l=>l.enShort),['Home','Daniel','Titans','Samuel','Olympics']);
   assert.deepEqual(hub.filter(l=>l.cur).map(l=>[l.href,l.cur]),[['/','page']]);
   // 대문의 서비스 카드마다 메뉴에도 같은 주소가 있다 — 카드만 더하고 메뉴를 잊으면 멈춘다.
   const cards=[...read('index.html').matchAll(/<a class="s-service[^"]*" href="([^"]+)"/g)].map(m=>m[1]);
@@ -48,19 +62,30 @@ test('the hub menu lists every service once, home first', () => {
 test('every other page carries the same menu in the same order', () => {
   for(const [file,on,kind] of PAGES){
     const got=menu(read(file),file);
-    assert.deepEqual(got.map(({href,ko,en})=>({href,ko,en})),hub.map(({href,ko,en})=>({href,ko,en})),file);
+    const names=m=>m.map(({cur,...rest})=>rest);
+    assert.deepEqual(names(got),names(hub),file);
     assert.deepEqual(got.filter(l=>l.cur).map(l=>[l.href,l.cur]),[[on,kind]],`${file}: one current link`);
   }
 });
 
-test('pages that use the shared menu load its stylesheet', () => {
-  for(const file of ['timing/index.html','titans/index.html','titans/13f/index.html'])
-    assert.match(read(file),/<link rel="stylesheet" href="\/shared\/service-nav\.css\?v=[\w-]+">/,file);
+test('every page draws its menu from the one shared stylesheet', () => {
   const reg=JSON.parse(read('data/titans/investors.json'));
-  for(const inv of (Array.isArray(reg)?reg:reg.investors)){
-    const file=`titans/${inv.slug}/index.html`;
-    assert.match(read(file),/<link rel="stylesheet" href="\/shared\/service-nav\.css\?v=[\w-]+">/,file);
+  const files=['index.html','timing/index.html','titans/index.html','titans/13f/index.html','samuel/index.html','olympics/index.html',
+    ...(Array.isArray(reg)?reg:reg.investors).map(inv=>`titans/${inv.slug}/index.html`)];
+  const stamps=new Set();
+  for(const file of files){
+    const m=read(file).match(/<link rel="stylesheet" href="\/shared\/service-nav\.css\?v=([\w-]+)">/);
+    assert.ok(m,file);stamps.add(m[1]);
   }
+  // 캐시 표식이 갈리면 방문자가 새 화면에 옛 메뉴 모양을 붙이게 된다(9-3 의 그림 사고).
+  assert.equal(stamps.size,1,[...stamps].join(' / '));
+  // 메뉴 글자·버튼의 모양과 짧은 이름 규칙은 공통 파일 한 곳에만 있다. 전에는 대문·사무엘·
+  // 올림픽이 제 것을 따로 갖고 있어서 화면마다 높이와 줄 수가 달랐다.
+  const css=read('shared/service-nav.css');
+  assert.match(css,/@media\(max-width:700px\)\{[\s\S]*?\.service-nav \.full\{display:none\}/);
+  assert.match(css,/\.service-nav a\{[^}]*min-height:44px/);
+  for(const file of ['index.html','timing/index.html','titans/index.html','titans/13f/index.html','samuel/style.css','olympics/style.css','titans/shared/investor.css'])
+    assert.doesNotMatch(read(file),/(?:nav|\.service-nav) a(?:\[[^\]]*\])?(?::[\w-]+)?\{|\.full\{/,`${file}: no menu look of its own`);
   // 투자자 화면은 몸통 전체를 JS 가 그려서, 화면 전체용 언어 숨김 규칙이 없다 — 메뉴가 스스로 가린다.
   assert.match(read('shared/service-nav.css'),/html\[lang="ko"\] \.service-nav \[data-lang="en"\]/);
 });

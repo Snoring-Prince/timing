@@ -64,7 +64,8 @@ window.track=function(name,data){
 </script>
 <style>
 :root{
-  /* 첫 화면(index.html)과 같은 재료. 목록은 거장들 카드의 주황 한 벌만 씁니다. */
+  /* 첫 화면(index.html)과 같은 재료. 목록은 거장들 카드의 주황 한 벌만 씁니다.
+     글자 크기도 같은 자입니다(design-system 3-2) — 읽는 글 15~16px, 이름표·날짜 13px, 버튼 14px. */
   --bg:#fff; --ink:#182132; --muted:#626a78; --line:#e5e8ee;
   --accent:#ac481c; --tint:#fff0e6; --tint-2:#ffe6d6; --panel:#fff;
   --body:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
@@ -77,12 +78,12 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font
 a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
 main{max-width:1040px;margin:0 auto;padding:0 5% 40px}
 .top{min-height:86px;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 0}
-.brand{display:flex;align-items:center;gap:9px;font-size:22px;font-weight:800;letter-spacing:-1px}
+.brand{display:flex;align-items:center;gap:9px;min-height:44px;font-size:22px;font-weight:800;letter-spacing:-1px}
 .mark{display:inline-flex;width:25px;height:25px;align-items:center;justify-content:center;background:#224ddb;color:#fff;
   border-radius:8px;font-size:17px;font-weight:600;letter-spacing:0}
-.eyebrow{margin:39px 0 15px;font-size:12px;font-weight:600;color:var(--accent)}
+.eyebrow{margin:39px 0 15px;font-size:14px;font-weight:600;color:var(--accent)}
 h1{font-size:clamp(32px,4.5vw,48px);line-height:1.25;font-weight:750;letter-spacing:-2px;margin:0 0 18px;word-break:keep-all}
-.lead{font-size:14px;line-height:1.85;color:var(--muted);max-width:700px;margin:0 0 35px;word-break:keep-all}
+.lead{font-size:16px;line-height:1.75;color:var(--muted);max-width:700px;margin:0 0 35px;word-break:keep-all}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .card{display:flex;flex-direction:column;background:var(--tint);border-radius:20px;padding:24px 24px 22px;min-width:0;transition:background .15s}
 a.card:hover{background:var(--tint-2)}
@@ -91,56 +92,37 @@ a.card:focus-visible,.brand:focus-visible,.foot a:focus-visible{outline:2px soli
 /* 초상화는 카드와 같은 둥근 네모. 못 받으면 onerror 가 통째로 뺀다. */
 .face{width:84px;height:84px;flex:none;border-radius:16px;object-fit:cover;background:#ecd9c2}
 .id{min-width:0}
-.no{display:inline-block;font-size:11px;font-weight:650;color:var(--accent);background:var(--panel);border-radius:999px;padding:2px 9px}
+.no{display:inline-block;font-size:13px;font-weight:650;color:var(--accent);background:var(--panel);border-radius:999px;padding:2px 10px}
 .card h2{font-size:21px;line-height:1.35;font-weight:750;letter-spacing:-.6px;margin:7px 0 1px;display:flex;align-items:center;gap:8px;word-break:keep-all}
 /* 투자자 화면 머리글의 이름표와 같은 그림(investor.css .tmark). 여기서는 카드 결에 맞춰 둥글게. */
 .tmark{width:24px;height:24px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;border-radius:6px;
   background:var(--ink);color:#fff;font:700 10.5px/1 var(--body);letter-spacing:.02em}
 .tmark.img{background:var(--panel);overflow:hidden}
 .tmark img{width:100%;height:100%;object-fit:contain;display:block}
-.who{margin:0;font-size:13px;color:var(--muted)}
-.what{flex:1;margin:16px 0 18px;font-size:13px;line-height:1.8;color:var(--muted);word-break:keep-all}
+.who{margin:0;font-size:15px;color:var(--muted)}
+/* 1위 종목 한 줄 — 휴대폰 카드에만 보입니다(넓은 화면은 아래 표가 셋을 적습니다). */
+.topline{display:none}
+.what{flex:1;margin:16px 0 18px;font-size:15px;line-height:1.75;color:var(--muted);word-break:keep-all}
 .read{background:var(--panel);border-radius:12px;padding:14px 16px 12px;display:flex;flex-direction:column;gap:5px;font-variant-numeric:tabular-nums}
-.cap{font-size:11px;font-weight:600;color:var(--muted)}
+.cap{font-size:13px;font-weight:600;color:var(--muted)}
 .big{font-size:28px;line-height:1.15;font-weight:750;letter-spacing:-.8px}
-.big small{font-size:14px;font-weight:600;margin-left:8px;letter-spacing:0;color:var(--muted)}
-.tbl{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:4px}
-.tbl th{font-size:11px;font-weight:600;color:var(--muted);text-align:left;padding:0 0 3px}
+.big small{font-size:15px;font-weight:600;margin-left:8px;letter-spacing:0;color:var(--muted)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px;margin-top:4px}
+.tbl th{font-size:13px;font-weight:600;color:var(--muted);text-align:left;padding:0 0 3px}
 .tbl td{text-align:right;padding:3px 0;border-top:1px solid var(--line)}
 .tbl td:first-child{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:0;width:100%;padding-right:10px}
-.sub{font-size:11px;line-height:1.5;color:var(--muted)}
-.go{align-self:flex-start;margin-top:16px;display:inline-flex;align-items:center;min-height:40px;padding:9px 14px;border-radius:8px;
-  background:var(--panel);color:var(--accent);font-size:12px;font-weight:650}
+.sub{font-size:13px;line-height:1.5;color:var(--muted)}
+.go{align-self:flex-start;margin-top:16px;display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border-radius:8px;
+  background:var(--panel);color:var(--accent);font-size:14px;font-weight:650}
 a.card:hover .go{background:var(--accent);color:#fff}
-.foot{margin-top:35px;font-size:12px;line-height:1.85;color:var(--muted)}
+.foot{margin-top:35px;font-size:13px;line-height:1.8;color:var(--muted);word-break:keep-all}
 .foot p{margin:0 0 8px;max-width:900px}
 .foot .disc{margin-bottom:10px}
-.guide{font-size:11px;text-decoration:underline;text-underline-offset:3px}
-.back{display:inline-block;margin-top:10px;font-size:12px;font-weight:600;color:var(--ink)}
+.guide,.back{display:inline-flex;align-items:center;min-height:44px;font-size:14px}
+.guide{text-decoration:underline;text-underline-offset:3px}
+.back{font-weight:600;color:var(--ink)}
 /* 두 줄 카드는 칸이 좁으면 이름이 세 줄로 꺾입니다(701px 실측) — 860px 아래는 한 줄. */
 @media (max-width:860px){.cards{grid-template-columns:1fr}}
-@media (max-width:700px){
-  main{padding:0 6% 32px}
-  .top{min-height:72px;gap:12px}
-  .brand{font-size:19px}
-  .mark{width:22px;height:22px;font-size:15px}
-  .eyebrow{margin-top:24px}
-  h1{font-size:36px;letter-spacing:-1.5px}
-  .lead{font-size:13px;margin-bottom:28px}
-  .cards{grid-template-columns:1fr;gap:16px}
-  .card{padding:22px 20px 20px}
-  .face{width:72px;height:72px;border-radius:14px}
-  .card h2{font-size:19px}
-}
-@media (max-width:370px){
-  .brand{font-size:17px}
-  .mark{display:none}
-  h1{font-size:31px}
-  .card{padding:20px 16px 18px}
-  .head{gap:12px}
-  .face{width:64px;height:64px}
-  .card h2{font-size:18px}
-}
 /* 메뉴는 넓은 화면에서 로고와 언어 사이, 좁아지면 둘째 줄(대문과 같은 자리).
    지금 서비스 표시는 이 화면의 카드 색을 씁니다. */
 .top{flex-wrap:wrap;--nav-on-bg:var(--tint);--nav-on-ink:var(--accent)}
@@ -150,11 +132,45 @@ a.card:hover .go{background:var(--accent);color:#fff}
   .top .language-control{margin-left:auto}
   .top .service-nav{order:3;width:100%;margin:0}
 }
+/* ── 휴대폰 — 한 줄에 한 명(2026-12-28 사용자 승인). 두 화면이면 여덟 명을 다 봅니다.
+   전에는 카드 한 장이 화면을 채워 일곱 화면을 내려야 했습니다. 초상·이름·투자 방식·
+   1위 종목만 두고, 소개와 총액은 넓은 화면과 투자자 화면에서 봅니다. ── */
+@media (max-width:700px){
+  main{padding:0 6% 32px}
+  .top{min-height:0;gap:4px 12px;padding:10px 0 6px;border-bottom:1px solid var(--line)}
+  .brand{font-size:19px}
+  .mark{width:22px;height:22px;font-size:15px}
+  .eyebrow{display:none}   /* 메뉴에서 켜진 '거장들' 과 같은 말입니다 */
+  h1{margin:22px 0 10px;font-size:28px;letter-spacing:-1.1px}
+  .lead{margin-bottom:20px;font-size:15px;line-height:1.7}
+  .cards{gap:10px}
+  .card{padding:12px 14px 12px 12px;border-radius:16px}
+  .what,.read,.card .go{display:none}
+  .head{gap:13px}
+  .face{width:80px;height:80px;border-radius:13px}
+  .id{flex:1;display:flex;flex-wrap:wrap;column-gap:5px;font-size:14px;line-height:1.5}
+  .card h2{order:-1;width:100%;margin:0 0 1px;gap:7px;font-size:18px;line-height:1.3}
+  .card h2 .tmark{width:22px;height:22px}
+  .who{font-size:inherit}
+  .who::after{content:" ·"}
+  /* 투자 방식은 알약을 벗고 사람 이름 옆에 섭니다. */
+  .no{order:1;padding:0;background:none;color:var(--muted);font-size:inherit;font-weight:400}
+  .topline{order:2;display:flex;gap:5px;width:100%;min-height:1.45em;margin:3px 0 0;line-height:1.45;font-variant-numeric:tabular-nums}
+  .topline b{min-width:0;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .topline span{flex:none}
+}
+@media (max-width:370px){
+  .brand{font-size:17px}
+  .mark{display:none}
+  h1{font-size:26px}
+  .face{width:70px;height:70px}
+  .card h2{font-size:17px}
+}
 
 </style>
-<link rel="stylesheet" href="/shared/language-picker.css?v=2026-10-05-lang">
-<link rel="stylesheet" href="/shared/service-nav.css?v=2026-12-05">
-<script src="/shared/language-picker.js?v=2026-10-05-lang"></script>
+<link rel="stylesheet" href="/shared/language-picker.css?v=2026-12-28">
+<link rel="stylesheet" href="/shared/service-nav.css?v=2026-12-28">
+<script src="/shared/language-picker.js?v=2026-12-28"></script>
 </head>
 <body>
 <main>
@@ -162,10 +178,10 @@ a.card:hover .go{background:var(--accent);color:#fff}
     <a class="brand" href="/" data-route="/"><span class="mark" aria-hidden="true">↗</span>itpaidoff.</a>
     <nav class="service-nav" aria-label="Main">
       <a href="/" data-route="/"><span data-lang="ko">홈</span><span data-lang="en">Home</span></a>
-      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘의 타이밍</span><span data-lang="en">Daniel’s timing</span></a>
-      <a href="/titans/" data-route="/titans/" aria-current="page"><span data-lang="ko">거장들의 선택</span><span data-lang="en">Titans’ picks</span></a>
-      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘의 결정</span><span data-lang="en">Samuel’s decision</span></a>
-      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko">투자 올림픽</span><span data-lang="en">Investment Olympics</span></a>
+      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘<span class="full">의 타이밍</span></span><span data-lang="en">Daniel<span class="full">’s timing</span></span></a>
+      <a href="/titans/" data-route="/titans/" aria-current="page"><span data-lang="ko">거장들<span class="full">의 선택</span></span><span data-lang="en">Titans<span class="full">’ picks</span></span></a>
+      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘<span class="full">의 결정</span></span><span data-lang="en">Samuel<span class="full">’s decision</span></span></a>
+      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko"><span class="full">투자 </span>올림픽</span><span data-lang="en"><span class="full">Investment </span>Olympics</span></a>
     </nav>
     <div class="language-control" id="language-control"></div>
   </header>
@@ -185,6 +201,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">가치투자</span><span data-lang="en">Value</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="berkshire/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('BH')"></span><span><span data-lang="ko">버크셔 해서웨이</span><span data-lang="en">Berkshire Hathaway</span></span></h2>
           <p class="who"><span data-lang="ko">워런 버핏</span><span data-lang="en">Warren Buffett</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">워런 버핏이 1965년 경영을 맡은 회사입니다. 이해할 수 있고 경쟁자가 흉내 내기 어려운 사업을 골라 여러 해를 들고 갑니다. 1998년부터의 공시가 있습니다.</span> <span data-lang="en">The company Warren Buffett took over in 1965. It picks businesses it can understand and rivals find hard to copy, and holds them for years. Filings go back to 1998.</span></p>
@@ -198,6 +215,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">가치투자</span><span data-lang="en">Value</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="himalaya/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('HC')"></span><span><span data-lang="ko">히말라야 캐피털</span><span data-lang="en">Himalaya Capital</span></span></h2>
           <p class="who"><span data-lang="ko">리루</span><span data-lang="en">Li Lu</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">리루가 1997년 세운 운용사입니다. 몇 안 되는 회사에 크게 싣고 오래 갖습니다. 미국 밖 거래소에서 산 주식은 13F 에 실리지 않아 여기에 나오지 않습니다. 2016년부터의 공시가 있습니다.</span> <span data-lang="en">The firm Li Lu founded in 1997. It puts large sums into a handful of companies and keeps them for a long time. Shares bought on exchanges outside the US never reach a 13F, so they are not shown. Filings go back to 2016.</span></p>
@@ -211,6 +229,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">역발상</span><span data-lang="en">Contrarian</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="appaloosa/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('AP')"></span><span><span data-lang="ko">애팔루사</span><span data-lang="en">Appaloosa</span></span></h2>
           <p class="who"><span data-lang="ko">데이비드 테퍼</span><span data-lang="en">David Tepper</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">데이비드 테퍼가 1993년 세운 운용사입니다. 남들이 피하는 자산을 사는 쪽으로 알려졌습니다. 채권과 대부분의 옵션은 13F 에 나오지 않아 주식 부분만 봅니다. 2016년에 법인이 바뀐 두 공시 이력을 이어 2013년부터 봅니다.</span> <span data-lang="en">The firm David Tepper founded in 1993, known for buying what others are fleeing. Bonds and most options do not appear in a 13F, so this shows the stock side only. Two filing histories, split by a change of legal entity in 2016, are joined from 2013 on.</span></p>
@@ -224,6 +243,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">부실채권</span><span data-lang="en">Distressed debt</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="oaktree/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('OC')"></span><span><span data-lang="ko">오크트리 캐피털</span><span data-lang="en">Oaktree Capital</span></span></h2>
           <p class="who"><span data-lang="ko">하워드 막스</span><span data-lang="en">Howard Marks</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">하워드 막스가 동료들과 1995년 세운 운용사입니다. 본업은 고위험 채권과 어려움에 빠진 회사의 빚이고, 구조조정 끝에 받은 주식이 13F 에 나오기도 합니다. 옵션과 전환사채는 빼고 주식만 봅니다. 2013년부터의 공시가 있습니다.</span> <span data-lang="en">The firm Howard Marks co-founded in 1995. Its core business is high-yield bonds and the debt of companies in distress, and shares received in restructurings can show up in its 13F. Options and convertible bonds are left out; this shows the shares only. Filings go back to 2013.</span></p>
@@ -237,6 +257,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">가치투자</span><span data-lang="en">Value</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="baupost/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('BA')"></span><span><span data-lang="ko">바우포스트 그룹</span><span data-lang="en">Baupost Group</span></span></h2>
           <p class="who"><span data-lang="ko">세스 클라만</span><span data-lang="en">Seth Klarman</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">세스 클라만이 1982년 세울 때부터 이끄는 운용사입니다. 싸게 살 것이 없으면 현금을 들고 기다리는 것으로 알려졌습니다. 부실채권·부동산·비상장 투자는 13F 에 나오지 않아 미국 상장 주식만 봅니다. 2013년부터의 공시가 있습니다.</span> <span data-lang="en">The firm Seth Klarman has run since its founding in 1982, known for holding cash when nothing is cheap enough. Distressed debt, real estate and private deals do not appear in a 13F; this shows US-listed shares only. Filings go back to 2013.</span></p>
@@ -250,6 +271,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">행동주의</span><span data-lang="en">Activist</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="pershing/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('PS')"></span><span><span data-lang="ko">퍼싱 스퀘어</span><span data-lang="en">Pershing Square</span></span></h2>
           <p class="who"><span data-lang="ko">빌 애크먼</span><span data-lang="en">Bill Ackman</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">빌 애크먼이 이끄는 행동주의 펀드입니다. 열 곳 안팎의 회사에 큰 지분을 사고 경영진에게 변화를 요구합니다. 미국 상장 주식만 보며, 2013년부터의 공시가 있습니다.</span> <span data-lang="en">The activist fund Bill Ackman runs: large stakes in around ten companies, and pressure on management to change. US-listed shares only; filings go back to 2013.</span></p>
@@ -263,6 +285,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">거시</span><span data-lang="en">Macro</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="duquesne/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('DF')"></span><span><span data-lang="ko">듀케인 패밀리 오피스</span><span data-lang="en">Duquesne Family Office</span></span></h2>
           <p class="who"><span data-lang="ko">스탠리 드러켄밀러</span><span data-lang="en">Stanley Druckenmiller</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">스탠리 드러켄밀러가 자기 돈을 굴리는 패밀리 오피스입니다. 금리·통화에 거는 거시 투자자라 채권·선물은 13F 에 나오지 않아 주식 부분만 봅니다. 종목이 분기마다 많이 바뀝니다. 2013년부터의 공시가 있습니다.</span> <span data-lang="en">The family office through which Stanley Druckenmiller invests his own money. A macro investor who bets on rates and currencies; bonds and futures do not appear in a 13F, so this shows the shares only. The names change a lot from quarter to quarter. Filings go back to 2013.</span></p>
@@ -276,6 +299,7 @@ a.card:hover .go{background:var(--accent);color:#fff}
           <div class="no"><span data-lang="ko">성장 투자</span><span data-lang="en">Growth</span></div>
           <h2><span class="tmark img" aria-hidden="true"><img src="ark/logo.webp" alt="" onerror="this.closest('.tmark').classList.remove('img');this.replaceWith('AI')"></span><span><span data-lang="ko">ARK 인베스트</span><span data-lang="en">ARK Invest</span></span></h2>
           <p class="who"><span data-lang="ko">캐시 우드</span><span data-lang="en">Cathie Wood</span></p>
+          <p class="topline"></p>
         </div>
       </div>
       <p class="what"><span data-lang="ko">캐시 우드가 세운 운용사입니다. 새 기술로 크게 바뀔 것이라고 보는 회사를 여러 종목에 나눠 담고, 주식 수가 분기마다 거의 다 바뀝니다. 매일 공개하는 자료 대신 다른 투자자와 같은 13F 만 봅니다. 2016년부터의 공시가 있습니다.</span> <span data-lang="en">The firm Cathie Wood founded. It spreads its money across many companies it expects new technology to transform, and the share counts move for nearly every holding each quarter. This uses the 13F, like the other investors here, rather than ARK's daily disclosures. Filings go back to 2016.</span></p>
@@ -329,16 +353,20 @@ a.card:hover .go{background:var(--accent);color:#fff}
     set('meta[property="og:url"]',"content",self);
   }
 
-  /* 카드 아래 흰 칸 — 총액·종목 수·비중 상위 셋. */
+  /* 카드 아래 흰 칸 — 총액·종목 수·비중 상위 셋. 바로 밑줄이 분기와 공시일을, 위 소개가
+     자료의 시작 연도를 이미 말하므로 '최근 공시'·'N년부터 M개 분기' 는 적지 않는다. */
   function readHTML(o){
     const ko=LANG==="ko";
-    return '<div class="cap">'+(ko?"최근 공시":"Latest filing")+'</div>'
-      +'<div class="big">'+usd(o.total)+'<small>'+(ko?o.stocks+"종목":o.stocks+(o.stocks===1?" stock":" stocks"))+'</small></div>'
+    return '<div class="big">'+usd(o.total)+'<small>'+(ko?o.stocks+"종목":o.stocks+(o.stocks===1?" stock":" stocks"))+'</small></div>'
       +'<div class="sub">'+(ko?dot(o.period)+" 분기말 · "+dot(o.filed)+" 공시":"quarter ended "+dot(o.period)+" · filed "+dot(o.filed))+'</div>'
       +'<table class="tbl"><thead><tr><th colspan="2">'+(ko?"비중 상위":"Largest")+'</th></tr></thead><tbody>'
       +o.top.map(t=>'<tr><td>'+esc(t.name)+'</td><td>'+t.w.toFixed(1)+'%</td></tr>').join("")
-      +'</tbody></table>'
-      +'<div class="sub">'+(ko?o.since+"년부터 "+o.quarters+"개 분기":o.quarters+" quarters since "+o.since)+'</div>';
+      +'</tbody></table>';
+  }
+  /* 휴대폰 카드의 한 줄 — 비중이 가장 큰 종목. 이름이 길면 이름만 줄고 비중은 늘 보인다. */
+  function topHTML(o){
+    const t=o.top[0];
+    return t?'<span>'+(LANG==="ko"?"1위":"Top")+'</span><b>'+esc(t.name)+'</b><span>'+t.w.toFixed(1)+'%</span>':"";
   }
 
   function paint(){
@@ -353,9 +381,11 @@ a.card:hover .go{background:var(--accent);color:#fff}
     if(!S)return;
     const by={}; for(const o of S.investors) by[o.slug]=o;
     document.querySelectorAll(".card[data-slug]").forEach(c=>{
-      const o=by[c.dataset.slug], r=c.querySelector(".read");
+      const o=by[c.dataset.slug];
       /* 새로 등록해 봇이 아직 공시를 안 받은 투자자는 빈 칸 대신 한 줄을 둔다. */
-      r.innerHTML=o?readHTML(o):'<div class="cap">'+(LANG==="ko"?"공시를 받는 중입니다":"Filings on the way")+'</div>';
+      const wait=LANG==="ko"?"공시를 받는 중입니다":"Filings on the way";
+      c.querySelector(".read").innerHTML=o?readHTML(o):'<div class="cap">'+wait+'</div>';
+      c.querySelector(".topline").innerHTML=o?topHTML(o):wait;
     });
   }
   function setLanguage(code){

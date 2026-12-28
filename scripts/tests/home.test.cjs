@@ -45,6 +45,37 @@ test('latest real visitor data renders valid prices and never carries fear past 
   assert.doesNotMatch(ctx.previewSVG(got,220).body,/NaN|Infinity|undefined/);
 });
 
+test('the phone card preview keeps the real curve without ticks or numbers',()=>{
+  // 휴대폰 카드의 그림은 38px 높이입니다 — 눈금 글자를 넣으면 선을 덮습니다(2026-12-28).
+  const got=model(JSON.parse(fs.readFileSync(path.join(root,'data/dashboard/market.json'),'utf8')));
+  const small=ctx.previewSVG(got,138,38),big=ctx.previewSVG(got,480,118);
+  assert.deepEqual([small.width,small.height],[138,38]);
+  assert.doesNotMatch(small.body,/<text|class="grid"|NaN|Infinity/);
+  assert.match(big.body,/<text/);
+  const pts=s=>[...s.match(/class="price" d="([^"]+)"/)[1].matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map(m=>[+m[1],+m[2]]);
+  // 점 개수(=관측일 수)는 넓은 화면과 같고, 전부 그림 안에 있습니다.
+  assert.equal(pts(small.body).length,pts(big.body).length);
+  for(const [x,y] of pts(small.body))assert.ok(x>=0&&x<=138&&y>=0&&y<=38,`${x},${y}`);
+  // 자료가 비는 자리는 작은 그림에서도 잇지 않습니다.
+  const gap=model(market([['2026-09-01',100],['2026-09-02',null],['2026-09-03',100],['2026-09-04',100],['2026-09-20',100]]));
+  assert.equal((ctx.previewSVG(gap,138,38).body.match(/class="price" d="([^"]+)"/)[1].match(/M/g)||[]).length,3);
+  // 높이를 모르면(숨겨진 그림) 넓은 화면의 그림으로 그립니다.
+  assert.equal(ctx.previewSVG(got,300,0).height,118);
+});
+
+test('on phones two cards share a row and keep only picture, name and question',()=>{
+  const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(css,/\.s-services\{display:grid;grid-template-columns:1fr 1fr;/);
+  const phone=css.slice(css.indexOf('@media(max-width:700px){'));
+  assert.doesNotMatch(phone,/\.s-services\{[^}]*grid-template-columns/);
+  assert.match(phone,/\.s-number,\.s-sub,\.home-actions\{display:none\}/);
+  assert.match(phone,/\.service-question br\{display:none\}/);
+  // 휴대폰에서는 질문의 줄바꿈을 없애므로, 그 앞에 빈칸이 없으면 두 낱말이 붙습니다("invest.But").
+  const asks=[...html.matchAll(/<p class="service-question">([\s\S]*?)<\/p>/g)].map(m=>m[1]);
+  assert.equal(asks.length,4);
+  for(const q of asks)assert.doesNotMatch(q,/\S<br/,q);
+});
+
 test('each service card is one link with a button, bilingual static content before JavaScript',()=>{
   const body=html.match(/<body>([\s\S]*?)<script id="home-app">/)[1];
   // 카드 한 장이 통째로 링크이고, 오른쪽 아래 따로 가는 링크·여닫는 이야기는 없습니다(2026-09-30 사용자 요청).

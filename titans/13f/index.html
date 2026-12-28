@@ -70,7 +70,8 @@ window.track=function(name,data){
 html[lang="ko"] [data-lang="en"]{display:none}
 html:not([lang="ko"]) [data-lang="ko"]{display:none}
 *{box-sizing:border-box}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:13.5px;line-height:1.7;
+/* 글자 크기는 모든 화면이 같은 자를 씁니다(design-system 3-2) — 읽는 글 15px, 이름표 13px, 버튼·링크 14px. */
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.75;word-break:keep-all;
   background-image:linear-gradient(rgba(15,26,36,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(15,26,36,.028) 1px,transparent 1px);
   background-size:56px 56px}
 main{max-width:900px;margin:0 auto;padding:36px 20px 72px}
@@ -80,10 +81,11 @@ main{max-width:900px;margin:0 auto;padding:36px 20px 72px}
 h1{font:700 30px/1.25 var(--cond);margin:0 0 10px;letter-spacing:-.01em}
 /* 질문으로 바로 가기 — 여섯 절을 처음부터 내려 읽지 않아도 됩니다(2026-12-05). */
 .toc{margin:0 0 22px;padding:12px 20px 12px;background:var(--card);border:1px solid var(--rule)}
-.toc-head{margin:0 0 2px;font:600 12px/1.5 var(--body);color:var(--ink-3)}
+.toc-head{margin:0 0 2px;font:600 13px/1.5 var(--body);color:var(--ink-3)}
 .toc ol{margin:0;padding-left:20px;color:var(--ink-3)}
-.toc li{margin:0}
-.toc a{display:inline-block;padding:6px 0;color:var(--ink);text-decoration:underline;
+/* 두 줄짜리 질문도 번호가 첫 줄 옆에 섭니다 — 전에는 상자(inline-block)라 번호가 마지막 줄로 내려갔습니다. */
+.toc li{margin:0;padding:6px 0}
+.toc a{padding:10px 0;color:var(--ink);text-decoration:underline;
   text-decoration-color:var(--rule);text-underline-offset:3px}
 .toc a:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .doc h2[id]{scroll-margin-top:16px}
@@ -92,19 +94,21 @@ h1{font:700 30px/1.25 var(--cond);margin:0 0 10px;letter-spacing:-.01em}
 .doc h2{font:700 18px/1.35 var(--cond);margin:20px 0 6px}
 .doc p,.doc li{color:var(--ink-2);margin:0 0 8px}
 .doc ul{margin:0 0 8px;padding-left:18px}
-.foot{margin-top:28px;font-size:12.5px;color:var(--ink-3)}
+.foot{margin-top:28px;font-size:13px;color:var(--ink-3)}
 .foot p{margin:0 0 8px}
-.back{display:inline-block;margin-top:6px;margin-right:14px;font-family:var(--mono);color:var(--ink-3)}
+.back{display:inline-flex;align-items:center;min-height:44px;margin-right:18px;font-size:14px;color:var(--ink-3)}
+/* 머리글이 다른 화면과 같은 높이에서 시작하게 위 여백을 맞춥니다. */
+@media (max-width:700px){main{padding-top:10px}}
 @media (max-width:640px){
-  main{padding:24px 14px 56px}
+  main{padding:10px 14px 56px}
   .toc{padding:10px 14px}
   h1{font-size:25px}
   .doc{padding:4px 14px 12px}
 }
 </style>
-<link rel="stylesheet" href="/shared/language-picker.css?v=2026-10-05-lang">
-<link rel="stylesheet" href="/shared/service-nav.css?v=2026-12-05">
-<script src="/shared/language-picker.js?v=2026-10-05-lang"></script>
+<link rel="stylesheet" href="/shared/language-picker.css?v=2026-12-28">
+<link rel="stylesheet" href="/shared/service-nav.css?v=2026-12-28">
+<script src="/shared/language-picker.js?v=2026-12-28"></script>
 </head>
 <body>
 <main>
@@ -112,10 +116,10 @@ h1{font:700 30px/1.25 var(--cond);margin:0 0 10px;letter-spacing:-.01em}
     <a class="site-brand" href="/" data-route="/"><span class="site-mark" aria-hidden="true">↗</span>itpaidoff.</a>
     <nav class="service-nav" aria-label="Main">
       <a href="/" data-route="/"><span data-lang="ko">홈</span><span data-lang="en">Home</span></a>
-      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘의 타이밍</span><span data-lang="en">Daniel’s timing</span></a>
-      <a href="/titans/" data-route="/titans/" aria-current="true"><span data-lang="ko">거장들의 선택</span><span data-lang="en">Titans’ picks</span></a>
-      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘의 결정</span><span data-lang="en">Samuel’s decision</span></a>
-      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko">투자 올림픽</span><span data-lang="en">Investment Olympics</span></a>
+      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘<span class="full">의 타이밍</span></span><span data-lang="en">Daniel<span class="full">’s timing</span></span></a>
+      <a href="/titans/" data-route="/titans/" aria-current="true"><span data-lang="ko">거장들<span class="full">의 선택</span></span><span data-lang="en">Titans<span class="full">’ picks</span></span></a>
+      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘<span class="full">의 결정</span></span><span data-lang="en">Samuel<span class="full">’s decision</span></span></a>
+      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko"><span class="full">투자 </span>올림픽</span><span data-lang="en"><span class="full">Investment </span>Olympics</span></a>
     </nav>
     <div class="language-control" id="language-control"></div>
   </header>
