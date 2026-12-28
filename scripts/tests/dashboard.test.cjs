@@ -145,6 +145,31 @@ test('newer daily quote beats older live gauge and survives daily-file failure',
  run('DATA=null;LONG={series:{vix:{series:[["2026-09-23",16]]}}}');
  assert.equal(run('axNow()'),16);
 });
+test('the line under the first question shows today\'s Fear & Greed, or nothing',async()=>{
+ // 첫 질문 바로 아래의 지금 값(2026-12-28). 차트·통계와 같은 값을 쓰고, 통계 파일이 없어도 나온다.
+ const {run,ctx,node}=page();const line=node('now-line');ctx.console={...console,error:()=>{}};
+ run('renderMain=()=>{};renderBT=()=>{};calibrateDraw=()=>{};');
+ run('paintNow()');assert.equal(line.hidden,false);assert.match(line.innerHTML,/<b>–<\/b>/);        // 받는 중 — 자리만
+ ctx.fetch=async()=>({ok:false,status:503,json:async()=>({})});
+ await run('load()');assert.equal(line.hidden,true);                                                // 못 받으면 줄을 접는다
+ run('DATA={fng:{value:33,date:"2026-09-23"}};btAx="vix";paintNow()');                              // 잣대를 바꿔도 공포탐욕 값
+ assert.equal(line.hidden,false);
+ assert.match(line.innerHTML,/공포탐욕지수.*<b>33<\/b><strong style="color:var\(--down\)">공포<\/strong>/);
+ run('LANG="en";L10N=D.en;LOCALE="en-US";paintStatic();');
+ assert.match(line.innerHTML,/Fear &(?:amp;)? Greed Index.*<b>33<\/b>.*Fear<\/strong>/);
+ // 실시간 값이 더 새것이면 그 값을 쓴다.
+ ctx.fetch=async()=>({ok:true,json:async()=>({open:true,quotes:{fng:{v:80,d:'2026-09-24',open:true}}})});
+ await run('loadLive()');assert.match(line.innerHTML,/<b>80<\/b>.*Extreme greed/i);
+ assert.doesNotMatch(line.innerHTML,/undefined|NaN/);
+ // 구간표는 통계 파일의 것과 같아야 한다 — 위 줄과 아래 통계가 같은 숫자를 다른 이름으로 부르지 않게.
+ const zones=JSON.parse(fs.readFileSync(path.join(root,'data/backtest.json'),'utf8')).axes.find(a=>a.key==='fng').zones;
+ assert.deepEqual(JSON.parse(run('JSON.stringify(GAUGE.fng.zones)')),zones.map(z=>[z.lo,z.hi,z.tone,z.key]));
+ // 값과 두 갈래는 첫 질문 바로 다음이고, 갈 곳이 화면에 있다.
+ const story=html.slice(html.indexOf('class="story-prose"'),html.indexOf('id="chart-intro"'));
+ assert.match(story,/<\/p>\s*(?:<!--[\s\S]*?-->\s*)?<div class="now-row">\s*<div class="now-line" id="now-line" hidden><\/div>/);
+ assert.equal((story.slice(0,story.indexOf('class="now-row"')).match(/<p>/g)||[]).length,1);
+ for(const id of ['chart-intro','results-intro']){assert.match(story,new RegExp(`href="#${id}"`));assert.match(html,new RegExp(`id="${id}"`));}
+});
 test('language repaint and daily response cannot erase quote-check time',async()=>{
  const {run,ctx,node}=page();
  run('LIVE={quotes:{spx:{v:200,d:"2026-09-23"}},fetched:"2026-09-24T00:00:00Z"};STAMP_ISO="2026-09-20T00:00:00Z";paintStamp();');

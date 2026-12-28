@@ -781,6 +781,28 @@ test('the list page has one card per registered investor, and the home card poin
   assert.match(shared,/el\("backlist"\)\.textContent="← "\+tx\("brand"\)/);
 });
 
+test('list cards show the biggest holding on phones and never repeat what the page already says', () => {
+  // 휴대폰에서는 한 사람이 한 줄입니다(2026-12-28) — 총액·표·소개 대신 1위 종목 한 줄.
+  const list=fs.readFileSync(path.join(root,'titans/index.html'),'utf8');
+  const sum=JSON.parse(fs.readFileSync(path.join(root,'data/titans/summary.json'),'utf8')).investors;
+  const cards=[...list.matchAll(/<a class="card"[\s\S]*?<\/a>/g)].map(m=>m[0]);
+  for(const c of cards) assert.equal((c.match(/<p class="topline"><\/p>/g)||[]).length,1);
+  const from=list.indexOf('  const esc=t=>'),to=list.indexOf('  function paint(){');
+  const src=list.slice(from,list.indexOf('  function paintHead(){'))+list.slice(list.indexOf('  function readHTML(o){'),to);
+  for(const LANG of ['ko','en']){
+    const ctx=vm.createContext({LANG});vm.runInContext(src+';this.top=topHTML;this.read=readHTML;',ctx);
+    for(const o of sum){
+      const line=ctx.top(o),name=o.top[0].name.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+      assert.equal(line,`<span>${LANG==='ko'?'1위':'Top'}</span><b>${name}</b><span>${o.top[0].w.toFixed(1)}%</span>`,o.slug);
+      // 바로 아래 줄이 분기와 공시일을 적으므로 '최근 공시'·'N년부터 M개 분기' 는 되풀이하지 않는다.
+      const read=ctx.read(o);
+      assert.doesNotMatch(read,/최근 공시|Latest filing|개 분기|quarters? since|undefined|NaN/,o.slug);
+      assert.ok(read.includes(name),o.slug);
+    }
+    assert.equal(ctx.top({top:[]}),'');
+  }
+});
+
 test('the service goes by one Korean name everywhere', () => {
   // 사용자 결정(2026-09-30): 첫 화면의 '거장들의 선택' 으로 통일. 같은 것을 두 이름으로 부르면 갈라진다.
   const read=p=>fs.readFileSync(path.join(root,p),'utf8');

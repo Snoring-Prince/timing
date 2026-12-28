@@ -1,5 +1,5 @@
 .language-control{flex:none;position:relative}
-.language-picker{position:relative;display:inline-block;font-family:var(--body,"Pretendard Variable",sans-serif);font-size:12px;color:var(--ink,#182132);text-align:start}
+.language-picker{position:relative;display:inline-block;font-family:var(--body,"Pretendard Variable",sans-serif);font-size:13px;color:var(--ink,#182132);text-align:start}
 .language-picker .lp-trigger{display:flex;align-items:center;gap:10px;min-height:44px;box-sizing:border-box;padding:0 11px;list-style:none;border:1px solid var(--rule,#e5e8ee);border-radius:9px;background:#fff;cursor:pointer;white-space:nowrap}
 .language-picker .lp-trigger::-webkit-details-marker{display:none}
 .language-picker .lp-current{display:flex;align-items:center;gap:8px;font-weight:600}

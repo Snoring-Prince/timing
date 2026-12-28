@@ -176,10 +176,10 @@ function mountInvestorShell(){
     <a class="site-brand" href="/" data-route="/"><span class="site-mark" aria-hidden="true">↗</span>itpaidoff.</a>
     <nav class="service-nav" aria-label="Main">
       <a href="/" data-route="/"><span data-lang="ko">홈</span><span data-lang="en">Home</span></a>
-      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘의 타이밍</span><span data-lang="en">Daniel’s timing</span></a>
-      <a href="/titans/" data-route="/titans/" aria-current="true"><span data-lang="ko">거장들의 선택</span><span data-lang="en">Titans’ picks</span></a>
-      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘의 결정</span><span data-lang="en">Samuel’s decision</span></a>
-      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko">투자 올림픽</span><span data-lang="en">Investment Olympics</span></a>
+      <a href="/timing/" data-route="/timing/"><span data-lang="ko">다니엘<span class="full">의 타이밍</span></span><span data-lang="en">Daniel<span class="full">’s timing</span></span></a>
+      <a href="/titans/" data-route="/titans/" aria-current="true"><span data-lang="ko">거장들<span class="full">의 선택</span></span><span data-lang="en">Titans<span class="full">’ picks</span></span></a>
+      <a href="/samuel/" data-route="/samuel/"><span data-lang="ko">사무엘<span class="full">의 결정</span></span><span data-lang="en">Samuel<span class="full">’s decision</span></span></a>
+      <a href="/olympics/" data-route="/olympics/"><span data-lang="ko"><span class="full">투자 </span>올림픽</span><span data-lang="en"><span class="full">Investment </span>Olympics</span></a>
     </nav>
     <div class="language-control" id="langtabs"></div>
   </header>
@@ -921,10 +921,10 @@ function lifeOf(snaps,key){
    `shortShares()` 가 그대로 지킵니다. */
 const compShares=n=>shortShares(n);
 
-/* 고정폭 11px 에서 이름표가 차지하는 폭. **한글은 두 칸을 씁니다** —
+/* 고정폭 12px(--t-axis)에서 이름표가 차지하는 폭. **한글은 두 칸을 씁니다** —
    글자 수로만 세면 `−1,029만주` 가 영문과 같은 폭으로 잡혀 이웃과 겹칩니다
    (CLAUDE.md 9-3 의 "한글은 고정폭에서도 영문의 두 배"). */
-const labWidth=t=>[...String(t)].reduce((w,c)=>w+(/[\uAC00-\uD7A3\u3130-\u318F]/.test(c)?2:1),0)*6.7+8;
+const labWidth=t=>[...String(t)].reduce((w,c)=>w+(/[\uAC00-\uD7A3\u3130-\u318F]/.test(c)?2:1),0)*7.3+8;
 
 /* 가로축 눈금의 날짜. **`26 Q1` 이 아니라 `2026.03.31` 입니다** (사용자 요청) —
    `Q1` 은 주린이에게 통하는 말이 아니고, 13F 는 실제로 그날의 스냅샷입니다.
